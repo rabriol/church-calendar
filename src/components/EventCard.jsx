@@ -4,6 +4,7 @@ import { translateEventContent } from '../utils/translateEvent';
 import { eventTranslations } from '../i18n/eventTranslations';
 import { isToday } from '../utils/dateUtils';
 import { getEventStatus, parseEventTime } from '../utils/eventTiming';
+import FundraiserProgress from './FundraiserProgress';
 
 const EventCard = ({ event, isNextEvent }) => {
   const { t, language } = useLanguage();
@@ -198,7 +199,7 @@ const EventCard = ({ event, isNextEvent }) => {
     }
   }
 
-  const hasExpandableContent = event.location || event.description || event.htmlDescription || hasDetails || event.youtubeUrl || event.zoomUrl;
+  const hasExpandableContent = event.location || event.description || event.htmlDescription || hasDetails || event.youtubeUrl || event.zoomUrl || (event.fundraiserGoal && event.fundraiserCurrent !== undefined);
 
   return (
     <div
@@ -312,6 +313,18 @@ const EventCard = ({ event, isNextEvent }) => {
                   <span>{event.registrationButtonText ? translateEventContent(event.registrationButtonText, language) : getLabel('Register')}</span>
                 </a>
               </div>
+            )}
+
+            {/* Fundraiser Progress - Collapsed View */}
+            {event.fundraiserGoal && event.fundraiserCurrent !== undefined && (
+              <FundraiserProgress
+                goal={event.fundraiserGoal}
+                current={event.fundraiserCurrent}
+                deadline={event.fundraiserDeadline}
+                donateUrl={event.donateUrl}
+                donateButtonText={event.donateButtonText}
+                compact={true}
+              />
             )}
 
             {/* Zoom Live Badge */}
@@ -441,6 +454,18 @@ const EventCard = ({ event, isNextEvent }) => {
                       )}
                     </div>
                   </div>
+                )}
+
+                {/* Fundraiser Progress - Expanded View */}
+                {event.fundraiserGoal && event.fundraiserCurrent !== undefined && (
+                  <FundraiserProgress
+                    goal={event.fundraiserGoal}
+                    current={event.fundraiserCurrent}
+                    deadline={event.fundraiserDeadline}
+                    donateUrl={event.donateUrl}
+                    donateButtonText={event.donateButtonText}
+                    compact={false}
+                  />
                 )}
 
                 {/* YouTube Link */}

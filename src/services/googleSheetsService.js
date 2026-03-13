@@ -184,6 +184,48 @@ const fetchProgramData = async (programSheetId, eventDate) => {
   }
 };
 
+// Fetch fundraiser data from a separate Google Sheet by month
+const fetchFundraiserData = async (fundraiserSheetId, eventDate, gid = 0) => {
+  if (!fundraiserSheetId || !eventDate) return null;
+
+  try {
+    // Parse event date to get year and month
+    const [year, month, day] = eventDate.split('-').map(Number);
+    const monthKey = `${String(month).padStart(2, '0')}/${year}`; // Format: MM/YYYY
+
+    console.log(`💰 Looking for fundraiser data for month: ${monthKey} (gid=${gid})`);
+
+    // Fetch the fundraiser data sheet with specified gid
+    const url = getSheetCSVUrl(fundraiserSheetId, gid);
+    const response = await axios.get(url);
+    const rows = parseCSV(response.data);
+
+    console.log(`📋 Fundraiser data (gid=${gid}) has ${rows.length} entries`);
+
+    // Find the row matching this month
+    for (const row of rows) {
+      const rowMonth = row.month || row.Month || '';
+      if (rowMonth.trim() === monthKey) {
+        console.log(`✅ Found fundraiser data for ${monthKey} in gid=${gid}:`, row);
+        return {
+          goal: row.goal ? parseFloat(row.goal) : null,
+          current: row.current ? parseFloat(row.current) : null,
+          deadline: row.deadline || null,
+          donateUrl: row.donate_url || '',
+          donateButtonText: row.donate_button_text || null
+        };
+      }
+    }
+
+    console.log(`⚠️ No fundraiser data found for month: ${monthKey} in gid=${gid}`);
+    return null;
+
+  } catch (error) {
+    console.error('Error fetching fundraiser data:', error);
+    return null;
+  }
+};
+
 // Parse a CSV line handling quoted values
 const parseCSVLine = (line) => {
   const result = [];
@@ -371,6 +413,14 @@ const transformSheetRowToEvent = (row, colorMap = null) => {
     registrationUrl: row.registration_url || '',
     registrationButtonText: row.registration_button_text || null,
     registrationDeadline: row.registration_deadline || null,
+    // Fundraiser fields (loaded from separate sheet by month)
+    fundraiserDataSheetId: row.fundraiser_data_sheet_id || '',
+    fundraiserDataGid: row.fundraiser_data_gid || '0', // Tab ID in the fundraiser sheet
+    fundraiserGoal: null, // Will be loaded from fundraiser data sheet
+    fundraiserCurrent: null, // Will be loaded from fundraiser data sheet
+    fundraiserDeadline: null, // Will be loaded from fundraiser data sheet
+    donateUrl: '', // Will be loaded from fundraiser data sheet
+    donateButtonText: null, // Will be loaded from fundraiser data sheet
     // Store original data for reference
     _original: {
       start_date: row.start_date,
@@ -462,6 +512,48 @@ export const fetchGoogleSheetsEvents = async () => {
       }
     });
 
+    // TEMPORARY: Add recurring monthly fundraiser - Building Fund (appears on 1st of each month)
+    // This uses a sample sheet ID - replace with your actual fundraiser data sheet
+    const recurringFundraiser = {
+      id: 'test-fundraiser-recurring',
+      title: 'Monthly Building Fund Update',
+      description: 'Help us build our new community center! Every donation brings us closer to creating a space for worship, fellowship, and community outreach.',
+      date: '2026-01-01',
+      time: '',
+      type: 'fundraiser',
+      location: 'Community Outreach',
+      presenter: '',
+      htmlDescription: '',
+      status: 'confirmed',
+      recurrence_rule: 'FREQ=MONTHLY;BYMONTHDAY=1',
+      program_sheet_id: '',
+      youtubeUrl: '',
+      zoomUrl: '',
+      isLive: false,
+      color: null,
+      registrationUrl: '',
+      registrationButtonText: null,
+      registrationDeadline: null,
+      fundraiserDataSheetId: '', // Set this to your fundraiser data sheet ID
+      fundraiserGoal: null, // Will be fetched from fundraiser data sheet
+      fundraiserCurrent: null, // Will be fetched from fundraiser data sheet
+      fundraiserDeadline: null, // Will be fetched from fundraiser data sheet
+      donateUrl: '', // Will be fetched from fundraiser data sheet
+      donateButtonText: null, // Will be fetched from fundraiser data sheet
+      _original: {
+        start_date: '2026-01-01',
+        end_date: null,
+        start_time: '',
+        end_time: '',
+        timezone: ''
+      }
+    };
+
+    // Expand the recurring fundraiser
+    const startDate = parseSheetDate('2026-01-01');
+    const expandedFundraisers = expandRecurringEvent(recurringFundraiser, startDate, oneYearLater);
+    allEvents.push(...expandedFundraisers);
+
     return allEvents;
   } catch (error) {
     console.error('Error fetching Google Sheets data:', error);
@@ -492,5 +584,39 @@ export const fetchProgramsForMonth = async (events, year, month) => {
     console.log(`✅ Programs loaded for ${month + 1}/${year}`);
   } catch (error) {
     console.error('Error fetching programs for month:', error);
+  }
+};
+
+// Fetch fundraiser data for events in a specific month
+export const fetchFundraisersForMonth = async (events, year, month) => {
+  try {
+    console.log(`📆 Fetching fundraiser data for ${month + 1}/${year}`);
+
+    // Filter events to only those in the specified month/year
+    const eventsInMonth = events.filter(event => {
+      const [eventYear, eventMonth] = event.date.split('-').map(Number);
+      return eventYear === year && eventMonth === month + 1;
+    });
+
+    console.log(`💰 Found ${eventsInMonth.length} events in ${month + 1}/${year} that may have fundraiser data`);
+
+    // Fetch fundraiser data for events in this month
+    await Promise.all(eventsInMonth.map(async (event) => {
+      if (event.fundraiserDataSheetId) {
+        const gid = event.fundraiserDataGid || 0;
+        const fundraiserData = await fetchFundraiserData(event.fundraiserDataSheetId, event.date, gid);
+        if (fundraiserData) {
+          event.fundraiserGoal = fundraiserData.goal;
+          event.fundraiserCurrent = fundraiserData.current;
+          event.fundraiserDeadline = fundraiserData.deadline;
+          event.donateUrl = fundraiserData.donateUrl;
+          event.donateButtonText = fundraiserData.donateButtonText;
+        }
+      }
+    }));
+
+    console.log(`✅ Fundraiser data loaded for ${month + 1}/${year}`);
+  } catch (error) {
+    console.error('Error fetching fundraiser data for month:', error);
   }
 };

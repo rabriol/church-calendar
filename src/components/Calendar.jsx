@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import DayRow from './DayRow';
 import { getAllDaysInMonth, getMonthName, getEventsForDay } from '../utils/dateUtils';
 import { sampleEvents } from '../data/sampleEvents';
-import { fetchGoogleSheetsEvents, fetchProgramsForMonth } from '../services/googleSheetsService';
+import { fetchGoogleSheetsEvents, fetchProgramsForMonth, fetchFundraisersForMonth } from '../services/googleSheetsService';
 import { useLanguage } from '../contexts/LanguageContext';
 import { translateBatch } from '../services/translationService';
 
@@ -68,9 +68,10 @@ const Calendar = () => {
         const sheetsData = await fetchGoogleSheetsEvents();
         setEvents(sheetsData);
 
-        // Fetch programs for the current month
+        // Fetch programs and fundraiser data for the current month
         await fetchProgramsForMonth(sheetsData, currentYear, currentMonth);
-        setEvents([...sheetsData]); // Trigger re-render after programs loaded
+        await fetchFundraisersForMonth(sheetsData, currentYear, currentMonth);
+        setEvents([...sheetsData]); // Trigger re-render after programs and fundraisers loaded
 
         // Preload translations for all content
         preloadTranslations(sheetsData);
@@ -94,26 +95,34 @@ const Calendar = () => {
   useEffect(() => {
     if (!initialLoadComplete) return; // Skip on initial mount
 
-    const loadProgramsForCurrentMonth = async () => {
+    const loadProgramsAndFundraisersForCurrentMonth = async () => {
       try {
-        // Clear existing programs from sheets
+        // Clear existing programs and fundraiser data
         events.forEach(event => {
           if (event.program_sheet_id) {
             event.program = null;
           }
+          if (event.fundraiserDataSheetId) {
+            event.fundraiserGoal = null;
+            event.fundraiserCurrent = null;
+            event.fundraiserDeadline = null;
+            event.donateUrl = '';
+            event.donateButtonText = null;
+          }
         });
 
         await fetchProgramsForMonth(events, currentYear, currentMonth);
-        setEvents([...events]); // Trigger re-render after programs loaded
+        await fetchFundraisersForMonth(events, currentYear, currentMonth);
+        setEvents([...events]); // Trigger re-render after programs and fundraisers loaded
 
-        // Preload translations for newly loaded programs
+        // Preload translations for newly loaded content
         preloadTranslations(events);
       } catch (err) {
-        console.error('Failed to load programs for month:', err);
+        console.error('Failed to load programs and fundraisers for month:', err);
       }
     };
 
-    loadProgramsForCurrentMonth();
+    loadProgramsAndFundraisersForCurrentMonth();
   }, [currentMonth, currentYear, initialLoadComplete]);
 
   // Reset showPastEvents when changing months
