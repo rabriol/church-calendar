@@ -40,13 +40,37 @@ export const isToday = (dateString) => {
   return isSameDay(date, today);
 };
 
+// Helper function to convert time string to minutes since midnight for sorting
+const timeToMinutes = (timeString) => {
+  if (!timeString) return -1; // All-day events come first
+
+  const match = timeString.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  if (!match) return -1;
+
+  let hours = parseInt(match[1]);
+  const minutes = parseInt(match[2]);
+  const period = match[3].toUpperCase();
+
+  if (period === 'PM' && hours !== 12) hours += 12;
+  if (period === 'AM' && hours === 12) hours = 0;
+
+  return hours * 60 + minutes;
+};
+
 export const getEventsForDay = (events, year, month, day) => {
-  return events.filter(event => {
+  const filteredEvents = events.filter(event => {
     // Parse date string in local timezone to avoid UTC conversion
     const [eventYear, eventMonth, eventDay] = event.date.split('-').map(Number);
     return eventDay === day &&
            (eventMonth - 1) === month &&
            eventYear === year;
+  });
+
+  // Sort events by start time
+  return filteredEvents.sort((a, b) => {
+    const timeA = timeToMinutes(a.time);
+    const timeB = timeToMinutes(b.time);
+    return timeA - timeB;
   });
 };
 
