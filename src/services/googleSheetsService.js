@@ -190,7 +190,7 @@ const fetchFundraiserData = async (fundraiserSheetId, eventDate, gid = 0) => {
 
   try {
     // Parse event date to get year and month
-    const [year, month, day] = eventDate.split('-').map(Number);
+    const [year, month] = eventDate.split('-').map(Number);
     const monthKey = `${String(month).padStart(2, '0')}/${year}`; // Format: MM/YYYY
 
     console.log(`💰 Looking for fundraiser data for month: ${monthKey} (gid=${gid})`);
@@ -258,6 +258,104 @@ const parseSheetDate = (dateString) => {
   return new Date(parseInt(year), parseInt(month) - 1, parseInt(day), 12, 0, 0, 0);
 };
 
+const getLocalDateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const normalizeRecurrenceRule = (recurrenceRule) => {
+  if (!recurrenceRule) return '';
+
+  const rruleLine = recurrenceRule
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .find(line => line && /^RRULE:/i.test(line));
+
+  if (rruleLine) {
+    return rruleLine.replace(/^RRULE:/i, '').trim();
+  }
+
+  return recurrenceRule.trim();
+};
+
+const getExdateValues = (event) => {
+  const values = [];
+
+  if (event.recurrence_rule) {
+    event.recurrence_rule
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .forEach(line => {
+        const match = line.match(/^EXDATE(?:;[^:]*)?:(.+)$/i);
+        if (match) {
+          values.push(match[1]);
+        }
+      });
+  }
+
+  [
+    event.exdate,
+    event.exdates,
+    event.excluded_dates,
+    event.cancelled_dates,
+    event.canceled_dates,
+    event.cancelled_occurrences,
+    event.canceled_occurrences
+  ].forEach(value => {
+    if (value) values.push(value);
+  });
+
+  return values
+    .flatMap(value => String(value).split(/[\n,]+/))
+    .map(value => value.trim())
+    .filter(Boolean);
+};
+
+const parseExdate = (value) => {
+  const cleanValue = value
+    .trim()
+    .replace(/^EXDATE(?:;[^:]*)?:/i, '')
+    .trim();
+
+  const compactMatch = cleanValue.match(/^(\d{4})(\d{2})(\d{2})(?:T\d{6}Z?)?$/);
+  if (compactMatch) {
+    return new Date(
+      parseInt(compactMatch[1]),
+      parseInt(compactMatch[2]) - 1,
+      parseInt(compactMatch[3]),
+      12, 0, 0, 0
+    );
+  }
+
+  const isoDateMatch = cleanValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoDateMatch) {
+    return new Date(
+      parseInt(isoDateMatch[1]),
+      parseInt(isoDateMatch[2]) - 1,
+      parseInt(isoDateMatch[3]),
+      12, 0, 0, 0
+    );
+  }
+
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(cleanValue)) {
+    return parseSheetDate(cleanValue);
+  }
+
+  const parsedDate = new Date(cleanValue);
+  if (!Number.isNaN(parsedDate.getTime())) {
+    return new Date(
+      parsedDate.getFullYear(),
+      parsedDate.getMonth(),
+      parsedDate.getDate(),
+      12, 0, 0, 0
+    );
+  }
+
+  return null;
+};
+
 // Parse time from Google Sheets format (H:MM:SS AM/PM)
 const parseSheetTime = (timeString) => {
   if (!timeString) return null;
@@ -290,10 +388,19 @@ const expandRecurringEvent = (event, startDate, endDate) => {
       12, 0, 0, 0
     );
 
+    const recurrenceRule = normalizeRecurrenceRule(event.recurrence_rule);
+
     // Parse the RRULE string
-    const rrule = rrulestr(event.recurrence_rule, {
+    const rrule = rrulestr(recurrenceRule, {
       dtstart: normalizedStartDate
     });
+
+    const excludedDateKeys = new Set(
+      getExdateValues(event)
+        .map(parseExdate)
+        .filter(Boolean)
+        .map(getLocalDateKey)
+    );
 
     // Get all occurrences between start and end date
     const occurrences = rrule.between(
@@ -303,21 +410,20 @@ const expandRecurringEvent = (event, startDate, endDate) => {
     );
 
     // Create an event for each occurrence
-    return occurrences.map((occurrence, index) => {
-      // Ensure we use the local date components
-      const occurrenceDate = new Date(occurrence);
-      const year = occurrenceDate.getFullYear();
-      const month = String(occurrenceDate.getMonth() + 1).padStart(2, '0');
-      const day = String(occurrenceDate.getDate()).padStart(2, '0');
+    return occurrences
+      .filter(occurrence => !excludedDateKeys.has(getLocalDateKey(new Date(occurrence))))
+      .map((occurrence, index) => {
+        // Ensure we use the local date components
+        const occurrenceDate = new Date(occurrence);
 
-      return {
-        ...event,
-        id: `${event.id}-occurrence-${index}`,
-        date: `${year}-${month}-${day}`,
-        isRecurring: true,
-        occurrenceIndex: index
-      };
-    });
+        return {
+          ...event,
+          id: `${event.id}-occurrence-${index}`,
+          date: getLocalDateKey(occurrenceDate),
+          isRecurring: true,
+          occurrenceIndex: index
+        };
+      });
   } catch (error) {
     console.error('Error parsing RRULE:', error);
     return [event];
@@ -404,6 +510,7 @@ const transformSheetRowToEvent = (row, colorMap = null) => {
     type: row.event_type || determineEventType(row.title),
     status: row.status || 'confirmed',
     recurrence_rule: row.recurrence_rule,
+    exdate: row.exdate || row.exdates || row.excluded_dates || row.cancelled_dates || row.canceled_dates || row.cancelled_occurrences || row.canceled_occurrences || '',
     program_sheet_id: row.program_sheet_id || '',
     youtubeUrl: row.youtube_url || '',
     zoomUrl: row.zoom_url || '',
@@ -499,7 +606,6 @@ export const fetchGoogleSheetsEvents = async () => {
     // Expand recurring events
     const allEvents = [];
     const now = new Date();
-    const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
     const oneYearLater = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
 
     baseEvents.forEach(event => {
