@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# events-sync (Python) — OAuth secrets and local venv
+events-sync/credentials.json
+events-sync/token.json
+events-sync/.venv
+events-sync/__pycache__
