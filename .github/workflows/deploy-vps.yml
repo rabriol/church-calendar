@@ -1,0 +1,35 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+
+            # Clone on first deploy, pull on subsequent deploys
+            if [ -d /opt/church-calendar ]; then
+              cd /opt/church-calendar
+              git pull origin main
+            else
+              git clone https://github.com/rabriol/church-calendar.git /opt/church-calendar
+              cd /opt/church-calendar
+            fi
+
+            # Requires the whatsapp-bots stack to already be running on this
+            # VPS - this joins its Docker network (see docker-compose.yml) so
+            # the existing Cloudflare Tunnel container can reach this one.
+            docker compose build
+            docker compose up -d

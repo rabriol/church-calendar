@@ -1,0 +1,18 @@
+services:
+  church-calendar:
+    build: .
+    container_name: church-calendar
+    networks:
+      - whatsapp-net
+    restart: unless-stopped
+
+# Joins the network the whatsapp-bots stack already created, so the
+# Cloudflare Tunnel container running there (whatsapp-bots/docker-compose.yml)
+# can reach this one by container name. Compose names an unnamed network
+# "<project-dir>_<network-key>"; whatsapp-bots deploys from /opt/whatsapp-bots,
+# so the project name is "whatsapp-bots". If that directory name ever changes,
+# update this to match (`docker network ls` on the VPS to confirm).
+networks:
+  whatsapp-net:
+    external: true
+    name: whatsapp-bots_whatsapp-net
