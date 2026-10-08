@@ -1,8 +1,11 @@
 import axios from 'axios';
 import { RRule, RRuleSet, rrulestr } from 'rrule';
 
-// Google Sheets ID from the URL
-const SHEET_ID = '1_gwn-4tW7H4-2VBT5qM0xJAKG-ZIkvy_dEIHt9CnO6w';
+// Google Sheets ID from the URL.
+// Set VITE_SHEET_ID (e.g. in .env.development) to point at another sheet;
+// falls back to the production sheet.
+const PRODUCTION_SHEET_ID = '1_gwn-4tW7H4-2VBT5qM0xJAKG-ZIkvy_dEIHt9CnO6w';
+const SHEET_ID = import.meta.env.VITE_SHEET_ID || PRODUCTION_SHEET_ID;
 
 // Convert Google Sheets to CSV export URL
 const getSheetCSVUrl = (sheetId, gid = 0) => {
