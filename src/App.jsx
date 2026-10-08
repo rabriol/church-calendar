@@ -1,10 +1,10 @@
-import Calendar from './components/Calendar';
+import AgendaPage from './components/agenda/AgendaPage';
 import { LanguageProvider } from './contexts/LanguageContext';
 
 function App() {
   return (
     <LanguageProvider>
-      <Calendar />
+      <AgendaPage />
     </LanguageProvider>
   );
 }

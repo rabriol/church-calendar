@@ -507,6 +507,7 @@ const transformSheetRowToEvent = (row, colorMap = null) => {
     description: row.description || '',
     htmlDescription: row.html_description || '',
     location: row.location || '',
+    church: (row.church || '').trim().toLowerCase(),
     date: `${year}-${month}-${day}`,
     time: timeString,
     endTime: endTimeString,
