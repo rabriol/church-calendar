@@ -1,6 +1,6 @@
 import unittest
 
-from event_tabs import parse_event_tab_gids, quote_sheet_name, titles_for_gids
+from event_tabs import check_single_setting, parse_event_tab_gids, quote_sheet_name, titles_for_gids
 
 
 class EventTabsTest(unittest.TestCase):
@@ -26,6 +26,11 @@ class EventTabsTest(unittest.TestCase):
     def test_quotes_names_with_spaces_and_apostrophes(self):
         self.assertEqual(quote_sheet_name("Events 2027"), "'Events 2027'")
         self.assertEqual(quote_sheet_name("D'Ano"), "'D''Ano'")
+
+    def test_two_events_tabs_rows_raise(self):
+        check_single_setting([["key", "value"], ["events_tabs", "2026:0"], ["dry_run", "FALSE"], []])
+        with self.assertRaises(ValueError):
+            check_single_setting([["key", "value"], ["events_tabs", "2026:0"], [" events_tabs ", "2028:9"]])
 
 
 if __name__ == "__main__":

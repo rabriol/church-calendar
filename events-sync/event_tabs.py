@@ -8,6 +8,14 @@ from typing import List, Tuple
 EVENTS_TABS_KEY = "events_tabs"
 
 
+def check_single_setting(values: List[List[str]]) -> None:
+    """Raises if Settings has more than one events_tabs row: each reader could
+    pick a different one."""
+    count = sum(1 for row in values if row and str(row[0]).strip() == EVENTS_TABS_KEY)
+    if count > 1:
+        raise ValueError(f"{EVENTS_TABS_KEY}: {count} rows with this key in Settings")
+
+
 def parse_event_tab_gids(value: str) -> List[int]:
     """Gids of the configured tabs; [] when not configured. Raises on a typo,
     so a whole year is never skipped silently."""

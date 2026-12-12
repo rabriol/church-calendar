@@ -17,7 +17,7 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
-from event_tabs import EVENTS_TABS_KEY, parse_event_tab_gids, quote_sheet_name, titles_for_gids
+from event_tabs import EVENTS_TABS_KEY, check_single_setting, parse_event_tab_gids, quote_sheet_name, titles_for_gids
 
 # ----------------------------
 # USER CONFIG
@@ -519,6 +519,7 @@ def main() -> None:
     settings_values = sheet_values_get(
         sheets_svc, SPREADSHEET_ID, f"{SETTINGS_SHEET_NAME}!A1:B1000"
     )
+    check_single_setting(settings_values)
     settings = parse_settings(settings_values)
 
     dry_run = normalize_bool(settings.get("dry_run", "FALSE"))
