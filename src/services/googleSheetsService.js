@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { RRule, RRuleSet, rrulestr } from 'rrule';
+import { parseEventTabGids, fetchRowsFromTabs } from './eventTabs.js';
 
 // Google Sheets ID from the URL
 const SHEET_ID = '1_gwn-4tW7H4-2VBT5qM0xJAKG-ZIkvy_dEIHt9CnO6w';
@@ -573,16 +574,31 @@ const determineEventType = (title) => {
   return { id: 'special_event', icon: '📅', color: 'bg-indigo-600', borderColor: 'border-indigo-600' };
 };
 
+const SETTINGS_GID = 1434227925;
+
+const fetchTabRows = async (gid) => {
+  const response = await axios.get(getSheetCSVUrl(SHEET_ID, gid));
+  return parseCSV(response.data);
+};
+
+// Which tabs hold events; only the first one if Settings cannot be read.
+const fetchEventTabGids = async () => {
+  try {
+    const rows = await fetchTabRows(SETTINGS_GID);
+    return parseEventTabGids(rows.find((row) => row.key === 'events_tabs')?.value);
+  } catch (error) {
+    console.error('Could not read the Settings tab:', error);
+    return [0];
+  }
+};
+
 // Fetch and parse events from Google Sheets (without programs)
 export const fetchGoogleSheetsEvents = async () => {
   try {
     // Fetch colors first
     const colorMap = await fetchColors();
 
-    const url = getSheetCSVUrl(SHEET_ID);
-    const response = await axios.get(url);
-
-    const rows = parseCSV(response.data);
+    const rows = await fetchRowsFromTabs(await fetchEventTabGids(), fetchTabRows);
 
     // Transform rows to events, passing colorMap
     const baseEvents = rows
