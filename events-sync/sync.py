@@ -17,6 +17,8 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
+from event_tabs import EVENTS_TABS_KEY, check_single_setting, parse_event_tab_gids, quote_sheet_name, titles_for_gids
+
 # ----------------------------
 # USER CONFIG
 # ----------------------------
@@ -128,6 +130,13 @@ def sheet_values_batch_update(
                 continue
             raise
     die("Sheets API request repeatedly failed (batchUpdate).")
+
+
+def list_sheets(sheets_svc, spreadsheet_id: str) -> List[Tuple[int, str]]:
+    resp = sheets_svc.spreadsheets().get(
+        spreadsheetId=spreadsheet_id, fields="sheets.properties(sheetId,title)"
+    ).execute()
+    return [(s["properties"]["sheetId"], s["properties"]["title"]) for s in resp["sheets"]]
 
 
 def parse_settings(values: List[List[str]]) -> Dict[str, str]:
@@ -367,29 +376,15 @@ def parse_sheet_time(value: str) -> tuple[int, int]:
 # ----------------------------
 # MAIN SYNC
 # ----------------------------
-def main() -> None:
-    if not SPREADSHEET_ID:
-        die("Set SPREADSHEET_ID env var, e.g. export SPREADSHEET_ID='...'\n"
-            "Or edit SPREADSHEET_ID at top of sync.py.")
-
-    creds = get_credentials()
-    sheets_svc = build("sheets", "v4", credentials=creds)
-    cal_svc = build("calendar", "v3", credentials=creds)
-
-    # Read settings
-    settings_values = sheet_values_get(
-        sheets_svc, SPREADSHEET_ID, f"{SETTINGS_SHEET_NAME}!A1:B1000"
-    )
-    settings = parse_settings(settings_values)
-
-    dry_run = normalize_bool(settings.get("dry_run", "FALSE"))
-    default_calendar = (settings.get("default_calendar_id") or DEFAULT_CALENDAR_ID).strip()
-    default_tz = (settings.get("default_timezone") or DEFAULT_TIMEZONE).strip()
-    defaults = {"default_calendar_id": default_calendar, "default_timezone": default_tz}
+def sync_tab(title: str, sheets_svc, cal_svc, defaults: Dict[str, str], dry_run: bool,
+             actions_summary: Dict[str, int]) -> None:
+    """Syncs one events tab with Calendar and writes the results back to it."""
+    tab = quote_sheet_name(title)
+    default_calendar = defaults["default_calendar_id"]
 
     # Read events
     events_values = sheet_values_get(
-        sheets_svc, SPREADSHEET_ID, f"{EVENTS_SHEET_NAME}!A1:Z2000"
+        sheets_svc, SPREADSHEET_ID, f"{tab}!A1:Z2000"
     )
     headers, event_rows = parse_events_table(events_values)
 
@@ -405,7 +400,6 @@ def main() -> None:
     idx_checksum = col_index("checksum")
 
     updates: List[Tuple[str, List[List[Any]]]] = []
-    actions_summary = {"created": 0, "updated": 0, "deleted": 0, "skipped": 0, "errors": 0}
 
     for r in event_rows:
         c = r.cells
@@ -490,10 +484,10 @@ def main() -> None:
             return s
 
         row_num = r.row_index_1based
-        updates.append((f"{EVENTS_SHEET_NAME}!{col_letter(idx_event_id)}{row_num}", [[event_id_to_write]]))
-        updates.append((f"{EVENTS_SHEET_NAME}!{col_letter(idx_last_synced)}{row_num}", [[last_synced]]))
-        updates.append((f"{EVENTS_SHEET_NAME}!{col_letter(idx_last_error)}{row_num}", [[last_error]]))
-        updates.append((f"{EVENTS_SHEET_NAME}!{col_letter(idx_checksum)}{row_num}", [[new_checksum]]))
+        updates.append((f"{tab}!{col_letter(idx_event_id)}{row_num}", [[event_id_to_write]]))
+        updates.append((f"{tab}!{col_letter(idx_last_synced)}{row_num}", [[last_synced]]))
+        updates.append((f"{tab}!{col_letter(idx_last_error)}{row_num}", [[last_error]]))
+        updates.append((f"{tab}!{col_letter(idx_checksum)}{row_num}", [[new_checksum]]))
 
         # If too many tiny updates, flush periodically
         if len(updates) >= 200:
@@ -510,6 +504,37 @@ def main() -> None:
     # Final flush
     if updates and not dry_run:
         sheet_values_batch_update(sheets_svc, SPREADSHEET_ID, updates)
+
+
+def main() -> None:
+    if not SPREADSHEET_ID:
+        die("Set SPREADSHEET_ID env var, e.g. export SPREADSHEET_ID='...'\n"
+            "Or edit SPREADSHEET_ID at top of sync.py.")
+
+    creds = get_credentials()
+    sheets_svc = build("sheets", "v4", credentials=creds)
+    cal_svc = build("calendar", "v3", credentials=creds)
+
+    # Read settings
+    settings_values = sheet_values_get(
+        sheets_svc, SPREADSHEET_ID, f"{SETTINGS_SHEET_NAME}!A1:B1000"
+    )
+    check_single_setting(settings_values)
+    settings = parse_settings(settings_values)
+
+    dry_run = normalize_bool(settings.get("dry_run", "FALSE"))
+    default_calendar = (settings.get("default_calendar_id") or DEFAULT_CALENDAR_ID).strip()
+    default_tz = (settings.get("default_timezone") or DEFAULT_TIMEZONE).strip()
+    defaults = {"default_calendar_id": default_calendar, "default_timezone": default_tz}
+
+    # One tab per year when Settings lists them, otherwise just "Events".
+    gids = parse_event_tab_gids(settings.get(EVENTS_TABS_KEY, ""))
+    titles = titles_for_gids(list_sheets(sheets_svc, SPREADSHEET_ID), gids) if gids else [EVENTS_SHEET_NAME]
+
+    actions_summary = {"created": 0, "updated": 0, "deleted": 0, "skipped": 0, "errors": 0}
+    for title in titles:
+        print(f"\n=== {title} ===")
+        sync_tab(title, sheets_svc, cal_svc, defaults, dry_run, actions_summary)
 
     print("\nDone.")
     print(json.dumps(actions_summary, indent=2))
