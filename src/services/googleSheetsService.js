@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { RRule, RRuleSet, rrulestr } from 'rrule';
 import { parseEventTabGids, fetchRowsFromTabs } from './eventTabs.js';
+import { titleWithChurch } from './churchLabel.js';
 
 // Google Sheets ID from the URL
 const SHEET_ID = '1_gwn-4tW7H4-2VBT5qM0xJAKG-ZIkvy_dEIHt9CnO6w';
@@ -501,7 +502,7 @@ const transformSheetRowToEvent = (row, colorMap = null) => {
 
   const event = {
     id: uniqueId,
-    title: row.title,
+    title: titleWithChurch(row),
     description: row.description || '',
     htmlDescription: row.html_description || '',
     location: row.location || '',
