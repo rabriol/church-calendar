@@ -20,3 +20,7 @@ python sync.py
 ```
 
 On first run it opens a browser to complete the OAuth flow and writes `token.json` for subsequent runs.
+
+## One tab per year
+
+The `events_tabs` row of the `Settings` tab (for example `2026:0,2027:123456789`, as `year:gid`) lists the tabs to sync. Without it, only `Events` is synced. A mistyped value stops the sync before anything is changed.
