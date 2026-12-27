@@ -49,12 +49,6 @@ export const translateText = async (text, fromLang = 'pt', toLang = 'en') => {
     return text;
   }
 
-  // If already in English (no Portuguese characters), return as-is
-  const hasPortugueseChars = /[àáâãäçèéêëìíîïñòóôõöùúûü]/i.test(text);
-  if (!hasPortugueseChars && toLang === 'en') {
-    return text;
-  }
-
   // Check cache first
   const cacheKey = `${fromLang}:${toLang}:${text}`;
   const cache = getCache();
