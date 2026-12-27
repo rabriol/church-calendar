@@ -1,7 +1,7 @@
 export const translations = {
   en: {
     // Header
-    title: 'Orangevale Church Events',
+    title: 'NCC Events',
     selectChurch: 'Select Church',
 
     // Navigation
@@ -92,7 +92,7 @@ export const translations = {
 
   pt: {
     // Header
-    title: 'Eventos da Igreja Orangevale',
+    title: 'Eventos do NCC',
     selectChurch: 'Selecionar Igreja',
 
     // Navigation
@@ -183,7 +183,7 @@ export const translations = {
 
   es: {
     // Header
-    title: 'Eventos de la Iglesia Orangevale',
+    title: 'Eventos del NCC',
     selectChurch: 'Seleccionar Iglesia',
 
     // Navigation
@@ -274,7 +274,7 @@ export const translations = {
 
   ro: {
     // Header
-    title: 'Evenimente Biserică Orangevale',
+    title: 'Evenimentele NCC',
     selectChurch: 'Selectează Biserica',
 
     // Navigation

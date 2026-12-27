@@ -3,6 +3,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { getAgendaStrings } from '../../i18n/agendaStrings';
 import { useCalendarEvents, useNow } from '../../hooks/useCalendarEvents';
 import {
+  dayKeyInMonth,
   getEventKey,
   getEventStart,
   isAllDay,
@@ -66,8 +67,11 @@ const AgendaPage = () => {
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
 
   const monthEvents = useMemo(
-    () => events.filter((e) => e.date.startsWith(monthPrefix)).sort((a, b) => a.date.localeCompare(b.date) || sortByStart(a, b)),
-    [events, monthPrefix]
+    () =>
+      events
+        .filter((e) => dayKeyInMonth(e, year, month))
+        .sort((a, b) => dayKeyInMonth(a, year, month).localeCompare(dayKeyInMonth(b, year, month)) || sortByStart(a, b)),
+    [events, year, month]
   );
 
   const counts = useMemo(() => {
@@ -87,15 +91,16 @@ const AgendaPage = () => {
   const days = useMemo(() => {
     const map = new Map();
     rest.forEach((e) => {
-      if (!map.has(e.date)) map.set(e.date, []);
-      map.get(e.date).push(e);
+      const day = dayKeyInMonth(e, year, month);
+      if (!map.has(day)) map.set(day, []);
+      map.get(day).push(e);
     });
     return [...map.entries()].map(([date, list]) => ({
       date,
       events: list,
       isPast: list.every((e) => isEventPast(e, now)),
     }));
-  }, [rest, now]);
+  }, [rest, now, year, month]);
 
   const pastDays = isCurrentMonth ? days.filter((d) => d.isPast) : [];
   const pastCount = pastDays.reduce((n, d) => n + d.events.length, 0);
@@ -121,7 +126,7 @@ const AgendaPage = () => {
   if (linkedEvent && syncedKey !== selectedKey) {
     setSyncedKey(selectedKey);
     const d = parseDateKey(linkedEvent.date);
-    if (d.getFullYear() !== year || d.getMonth() !== month) {
+    if (!dayKeyInMonth(linkedEvent, year, month)) {
       setYear(d.getFullYear());
       setMonth(d.getMonth());
       setShowPast(true);
@@ -167,10 +172,9 @@ const AgendaPage = () => {
     ? `${window.location.origin}${window.location.pathname}${HASH_PREFIX}${encodeURIComponent(getEventKey(panelEvent))}`
     : window.location.href;
 
-  const goMonth = (delta) => {
-    const d = new Date(year, month + delta, 1);
-    setYear(d.getFullYear());
-    setMonth(d.getMonth());
+  const selectMonth = (y, m) => {
+    setYear(y);
+    setMonth(m);
     setShowPast(false);
   };
 
@@ -190,14 +194,7 @@ const AgendaPage = () => {
         onLanguage={switchLanguage}
         year={year}
         month={month}
-        onPrev={() => goMonth(-1)}
-        onNext={() => goMonth(1)}
-        onToday={() => {
-          setYear(today.getFullYear());
-          setMonth(today.getMonth());
-          setShowPast(false);
-        }}
-        isCurrentMonth={isCurrentMonth}
+        onSelectMonth={selectMonth}
       />
 
       <main className="max-w-[1280px] mx-auto px-4 lg:px-7 pt-4 pb-12 flex flex-col gap-4">

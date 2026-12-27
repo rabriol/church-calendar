@@ -1,5 +1,5 @@
 import { translateEventContent } from '../../utils/translateEvent';
-import { currentProgramItem, googleCalendarUrl, isDonationEvent, isEventOngoing, mapsUrl } from '../../utils/agenda';
+import { googleCalendarUrl, isDonationEvent, mapsUrl } from '../../utils/agenda';
 import { siteName } from '../../data/sites';
 import DonationCard from './DonationCard';
 import ProgramTimeline from './ProgramTimeline';
@@ -36,8 +36,6 @@ const shareEvent = async (event, url, title) => {
 
 const EventDetail = ({ event, series, now, s, language, onBack, shareUrl, variant = 'page' }) => {
   const title = translateEventContent(event.title, language);
-  const ongoing = isEventOngoing(event, now);
-  const live = ongoing ? currentProgramItem(event, now) : null;
   const directions = mapsUrl(event.location);
   const dateLine = series ? `${s.themeOfMonth} · ${rangeLabel(series.first, series.last, s)}` : dayLabel(event.date, s);
 
@@ -81,34 +79,6 @@ const EventDetail = ({ event, series, now, s, language, onBack, shareUrl, varian
             {series ? s.allDay : timeRange(event, s)}
           </span>
         </header>
-
-        {live && (
-          <div className="rounded-[18px] p-4 bg-ink text-ground flex flex-col gap-2.5">
-            <span className="flex items-center gap-2 text-xs font-bold tracking-widest uppercase">
-              <span className="w-2 h-2 rounded-full bg-[#FF5A4E] animate-pulse" />
-              {s.liveNow}
-            </span>
-            <span className="font-display text-xl font-bold leading-tight">
-              {translateEventContent(live.item.title, language)}
-              {live.item.presenter ? ` · ${translateEventContent(live.item.presenter, language)}` : ''}
-            </span>
-            {live.end !== null && live.end > live.start && (
-              <div className="h-1.5 rounded-full bg-[#3A3936] overflow-hidden">
-                <div
-                  className="h-full bg-[#F6BF26]"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, (((now - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 60000 - live.start) / (live.end - live.start)) * 100))}%`,
-                  }}
-                />
-              </div>
-            )}
-            {live.next && (
-              <span className="text-[13px] text-[#CFCBC2]">
-                {s.upNext}: {translateEventContent(live.next.title, language)}
-              </span>
-            )}
-          </div>
-        )}
 
         <div className={`flex gap-2 ${variant === 'page' ? 'overflow-x-auto no-scrollbar -mx-4 px-4' : 'flex-wrap'}`}>
           {event.youtubeUrl && (
@@ -198,7 +168,7 @@ const EventDetail = ({ event, series, now, s, language, onBack, shareUrl, varian
           </section>
         )}
 
-        <ProgramTimeline event={event} now={now} ongoing={ongoing} s={s} language={language} />
+        <ProgramTimeline event={event} s={s} language={language} />
       </div>
     </article>
   );

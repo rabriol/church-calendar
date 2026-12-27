@@ -1,5 +1,5 @@
 import { translateEventContent } from '../../utils/translateEvent';
-import { parseDateKey, timeToMinutes } from '../../utils/agenda';
+import { timeToMinutes } from '../../utils/agenda';
 import { ExternalLink } from './Icons';
 
 const shortTime = (t) => (t ? t.replace(/:00(?=\s*[AP]M)/i, '').replace(/\s*[AP]M$/i, '') : '');
@@ -30,21 +30,15 @@ const splitSections = (items) => {
   ];
 };
 
-const ProgramTimeline = ({ event, now, ongoing, s, language }) => {
+const ProgramTimeline = ({ event, s, language }) => {
   const items = event.program || [];
   if (!items.length) return null;
 
-  const dayStart = parseDateKey(event.date);
-  const nowMinutes = (now - dayStart) / 60000;
   const withTimes = items.map((item, i) => {
     const start = timeToMinutes(item.startTime);
     const end = timeToMinutes(item.endTime) ?? timeToMinutes(items[i + 1]?.startTime);
     return { ...item, start, end, index: i };
   });
-  const currentIndex = ongoing
-    ? withTimes.findIndex((i) => i.start !== null && nowMinutes >= i.start && (i.end === null || nowMinutes < i.end))
-    : -1;
-
   const first = withTimes[0]?.startTime;
   const last = withTimes[withTimes.length - 1]?.startTime;
   const highlights = findHighlights(items);
@@ -87,24 +81,17 @@ const ProgramTimeline = ({ event, now, ongoing, s, language }) => {
             </h3>
           )}
           {section.items.map((item) => {
-            const isNow = item.index === currentIndex;
-            const done = currentIndex >= 0 && item.index < currentIndex;
             const duration = item.start !== null && item.end !== null && item.end > item.start ? `${item.end - item.start} ${s.minutes}` : '';
             return (
               <div
                 key={item.index}
-                className={`flex gap-3 p-3 rounded-2xl ${isNow ? 'bg-accent-tint' : ''} ${done ? 'opacity-50' : ''}`}
+                className="flex gap-3 p-3 rounded-2xl"
               >
                 <span className="w-12 flex-none flex flex-col">
                   <span className="font-bold text-[15px] tabular-nums">{shortTime(item.startTime)}</span>
                   {duration && <span className="text-xs text-muted">{duration}</span>}
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  {isNow && (
-                    <span className="self-start text-[11px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-accent text-white">
-                      {s.now}
-                    </span>
-                  )}
                   <span className="font-semibold leading-snug">{translateEventContent(item.title, language)}</span>
                   {item.presenter && (
                     <span className="text-sm text-[#3D3C39]">{translateEventContent(item.presenter, language)}</span>

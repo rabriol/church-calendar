@@ -47,6 +47,16 @@ export const getMultiDayEnd = (event) => {
   return key > event.date ? key : null;
 };
 
+// Day under which an event is listed in a month (0-11), or null if it is not in that
+// month. A multi-day event that started earlier continues on day 1.
+export const dayKeyInMonth = (event, year, month) => {
+  const first = toDateKey(new Date(year, month, 1));
+  const prefix = first.slice(0, 8);
+  if (event.date.startsWith(prefix)) return event.date;
+  const end = getMultiDayEnd(event);
+  return end && event.date < first && end >= first ? first : null;
+};
+
 // End: real end time, else start + 2h, else end of day for all-day events
 export const getEventEnd = (event) => {
   const multiEnd = getMultiDayEnd(event);
@@ -136,17 +146,3 @@ export const mapsUrl = (location) =>
 
 export const formatUSD = (amount) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
-
-// The program item happening right now (for live events)
-export const currentProgramItem = (event, now) => {
-  const items = event.program || [];
-  const nowMinutes = (now - parseDateKey(event.date)) / 60000;
-  for (let i = 0; i < items.length; i++) {
-    const start = timeToMinutes(items[i].startTime);
-    const end = timeToMinutes(items[i].endTime) ?? timeToMinutes(items[i + 1]?.startTime);
-    if (start !== null && nowMinutes >= start && (end === null || nowMinutes < end)) {
-      return { item: items[i], next: items[i + 1] || null, start, end };
-    }
-  }
-  return null;
-};
