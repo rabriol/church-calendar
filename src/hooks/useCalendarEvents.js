@@ -6,6 +6,7 @@ import {
   fetchFundraisersForMonth,
 } from '../services/googleSheetsService';
 import { translateBatch } from '../services/translationService';
+import { translateTitle } from '../i18n/titleTranslations';
 
 // Warm the translation cache for event content (source language is Portuguese)
 const preloadTranslations = (events) => {
@@ -16,9 +17,11 @@ const preloadTranslations = (events) => {
       [item.title, item.act, item.presenter, item.linkDescription].forEach((t) => t && texts.add(t));
     });
   });
-  if (texts.size === 0) return;
+  // Titles with a fixed translation do not spend the service's daily quota
+  const online = [...texts].filter((t) => !translateTitle(t, 'en'));
+  if (online.length === 0) return;
   ['en', 'es', 'ro'].forEach((lang) => {
-    translateBatch([...texts], 'pt', lang).catch((error) =>
+    translateBatch(online, 'pt', lang).catch((error) =>
       console.error(`Error preloading ${lang} translations:`, error)
     );
   });

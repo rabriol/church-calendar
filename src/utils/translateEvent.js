@@ -1,4 +1,5 @@
 import { eventTranslations } from '../i18n/eventTranslations';
+import { translateTitle } from '../i18n/titleTranslations';
 import { translateText } from '../services/translationService';
 
 // Get cached translation synchronously from localStorage
@@ -32,6 +33,10 @@ const triggerBackgroundTranslation = (text, fromLang, toLang) => {
 
 export const translateEventContent = (text, language) => {
   if (!text) return text;
+
+  // Known titles have fixed translations, including English titles shown in Portuguese
+  const title = translateTitle(text, language);
+  if (title) return title;
 
   // If language is Portuguese (source language), return original
   if (language === 'pt') return text;
