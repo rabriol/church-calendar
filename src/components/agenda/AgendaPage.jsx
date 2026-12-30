@@ -14,6 +14,7 @@ import {
   splitSeries,
 } from '../../utils/agenda';
 import { SITES, siteName } from '../../data/sites';
+import { readLocations, toggleLocation, matchesLocation, locationFilterUrl } from '../../utils/locationFilters';
 import AppHeader from '../AppHeader';
 import AppFooter from '../AppFooter';
 import MonthPicker from './MonthPicker';
@@ -47,7 +48,7 @@ const AgendaPage = () => {
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
-  const [site, setSite] = useState('all');
+  const [sites, setSites] = useState(() => readLocations(window.location.search));
   const [showPast, setShowPast] = useState(false);
   const [selectedKey, setSelectedKey] = useState(readHashKey);
   const openedFromList = useRef(false);
@@ -60,9 +61,16 @@ const AgendaPage = () => {
   }, [language]);
 
   useEffect(() => {
-    const onHash = () => setSelectedKey(readHashKey());
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    const onNavigation = () => {
+      setSelectedKey(readHashKey());
+      setSites(readLocations(window.location.search));
+    };
+    window.addEventListener('hashchange', onNavigation);
+    window.addEventListener('popstate', onNavigation);
+    return () => {
+      window.removeEventListener('hashchange', onNavigation);
+      window.removeEventListener('popstate', onNavigation);
+    };
   }, []);
 
   const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
@@ -85,7 +93,7 @@ const AgendaPage = () => {
     return c;
   }, [monthEvents]);
 
-  const matchesSite = useCallback((e) => site === 'all' || e.church === site, [site]);
+  const matchesSite = useCallback((e) => matchesLocation(sites, e.church), [sites]);
   const filtered = useMemo(() => monthEvents.filter(matchesSite), [monthEvents, matchesSite]);
   const { series, rest } = useMemo(() => splitSeries(filtered), [filtered]);
 
@@ -144,6 +152,22 @@ const AgendaPage = () => {
         visibleDays[0]?.events[0] ||
         null
       : null);
+  const changeSites = (id) => {
+    const next = toggleLocation(sites, id);
+    if (next.join(',') === sites.join(',')) return;
+    const closeLinked = linkedEvent && !matchesLocation(next, linkedEvent.church);
+    const hash = closeLinked ? '#agenda' : window.location.hash;
+    window.history.pushState(window.history.state, '', locationFilterUrl(window.location, next, hash));
+    // The latest history entry is now a filter change; closing a retained
+    // event must keep these filters instead of navigating back over them.
+    if (linkedEvent) openedFromList.current = false;
+    if (closeLinked) {
+      setSelectedKey(null);
+      setSyncedKey(null);
+    }
+    setSites(next);
+  };
+
   const panelSeries = panelEvent ? series.find((x) => x.event.title === panelEvent.title && isAllDay(panelEvent)) : null;
 
   const openEvent = (event) => {
@@ -171,7 +195,7 @@ const AgendaPage = () => {
   }, [mobileDetailOpen]);
 
   const shareUrl = panelEvent
-    ? `${window.location.origin}${window.location.pathname}${HASH_PREFIX}${encodeURIComponent(getEventKey(panelEvent))}`
+    ? `${window.location.origin}${window.location.pathname}${window.location.search}${HASH_PREFIX}${encodeURIComponent(getEventKey(panelEvent))}`
     : window.location.href;
 
   const selectMonth = (y, m) => {
@@ -195,7 +219,7 @@ const AgendaPage = () => {
       </AppHeader>
 
       <main className="w-full max-w-[1280px] mx-auto px-4 lg:px-7 pt-4 pb-12 flex flex-col gap-4">
-        <LocationFilter value={site} onChange={setSite} counts={counts} s={s} />
+        <LocationFilter value={sites} onChange={changeSites} counts={counts} s={s} />
 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-6 lg:items-start">
           <div className="flex flex-col gap-3.5 min-w-0">
@@ -250,18 +274,18 @@ const AgendaPage = () => {
                     selectedKey={isDesktop ? selectedPanelKey : null}
                     getKey={getEventKey}
                     onOpen={openEvent}
-                    showSite={site === 'all'}
+                    showSite={sites.length !== 1}
                   />
                 ))}
 
                 {visibleDays.length === 0 && series.length === 0 && (
                   <div className="px-5 py-8 rounded-2xl border border-dashed border-[#D3CFC6] flex flex-col items-center gap-1.5 text-center">
-                    <span className="font-bold">{site === 'all' ? s.noEvents : s.noEventsFor(siteName(site))}</span>
+                    <span className="font-bold">{sites.length === 0 ? s.noEvents : sites.length === 1 ? s.noEventsFor(siteName(sites[0])) : s.noEventsForSelected}</span>
                     <span className="text-sm text-muted">{s.noEventsHint}</span>
-                    {site !== 'all' && (
+                    {sites.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setSite('all')}
+                        onClick={() => changeSites('all')}
                         className="h-11 px-4 font-bold text-accent-dark"
                       >
                         {s.seeAllLocations}

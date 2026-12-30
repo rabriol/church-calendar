@@ -405,3 +405,36 @@ test('uses the same blue institutional footer at the bottom of both tabs', async
   await footer.getByRole('link',{name:'Events',exact:true}).click();
   await expect(footer.getByRole('link',{name:'Events',exact:true})).toHaveAttribute('aria-current','page');
 });
+
+test('Agenda supports multiple locations with shareable URLs and browser history', async ({page}) => {
+  await page.goto('?lang=pt#agenda');
+  const group = page.getByRole('group',{name:'Filtrar por local'});
+  const all = group.getByRole('button',{name:/Todos os locais/});
+  const orangevale = group.getByRole('button',{name:/Orangevale/});
+  const ncc = group.getByRole('button',{name:/^NCC/});
+  const lakeside = group.getByRole('button',{name:/Lakeside/});
+  await expect(all).toHaveAttribute('aria-pressed','true');
+  await orangevale.click();
+  await ncc.click();
+  await expect(orangevale).toHaveAttribute('aria-pressed','true');
+  await expect(ncc).toHaveAttribute('aria-pressed','true');
+  await expect(lakeside).toHaveAttribute('aria-pressed','false');
+  await expect(all).toHaveAttribute('aria-pressed','false');
+  expect(new URL(page.url()).searchParams.get('locations')).toEqual('orangevale,ncc');
+  const shared = page.url();
+  await page.goto(shared);
+  await page.reload();
+  await expect(orangevale).toHaveAttribute('aria-pressed','true');
+  await expect(ncc).toHaveAttribute('aria-pressed','true');
+  await orangevale.click();
+  await expect(orangevale).toHaveAttribute('aria-pressed','false');
+  await page.goBack();
+  await expect(orangevale).toHaveAttribute('aria-pressed','true');
+  await expect(ncc).toHaveAttribute('aria-pressed','true');
+  await page.goForward();
+  await expect(orangevale).toHaveAttribute('aria-pressed','false');
+  await all.click();
+  await expect(all).toHaveAttribute('aria-pressed','true');
+  expect(new URL(page.url()).searchParams.has('locations')).toBe(false);
+  expect(new URL(page.url()).searchParams.get('lang')).toBe('pt');
+});

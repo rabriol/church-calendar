@@ -8,6 +8,7 @@ Prefer the existing component where its contract fits. The components below foll
 | AppFooter | `src/components/AppFooter.jsx` | Shared blue institutional footer, official NCC logo, localized navigation and church website link |
 | MonthPicker | `src/components/agenda/MonthPicker.jsx` | Agenda month control; Reading uses its expandable weekly calendar |
 | Icons | `src/components/agenda/Icons.jsx` | Existing stroke icons |
+| LocationFilter | `src/components/agenda/LocationFilter.jsx` | Multi-select Agenda location chips with shareable URL filters |
 | FilterChips | `src/components/ui/FilterChips.jsx` | Single-selection counts, based on LocationFilter |
 | HighlightCard | `src/components/ui/HighlightCard.jsx` | Next/resume action, based on NextEventCard |
 | ProgressBar | `src/components/ui/ProgressBar.jsx` | Accessible green meter with contextual neutral/tinted track |

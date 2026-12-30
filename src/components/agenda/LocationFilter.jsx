@@ -1,6 +1,6 @@
 import { SITES } from '../../data/sites';
 
-// Single-select location chips (same on mobile and desktop)
+// Independent location chips; an empty selection represents all locations.
 const LocationFilter = ({ value, onChange, counts, s }) => {
   const options = [{ id: 'all', name: s.allLocations }, ...SITES];
   return (
@@ -10,7 +10,7 @@ const LocationFilter = ({ value, onChange, counts, s }) => {
       className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 lg:mx-0 lg:px-0 lg:flex-wrap"
     >
       {options.map((opt) => {
-        const on = value === opt.id;
+        const on = opt.id === 'all' ? value.length === 0 : value.includes(opt.id);
         return (
           <button
             key={opt.id}
