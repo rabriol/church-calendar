@@ -14,3 +14,5 @@ The existing GitHub Actions workflows deploy on pushes to `main`: VPS Docker ser
 Check the actual YouVersion configuration for the new origin; Vite reads `VITE_YOUVERSION_APP_KEY` at build time. Keep credentials out of source control, and configure the allowed site origins if applicable. Audio can fall back to device voices when the recorded narration is unavailable.
 
 Reading progress is stored only in each browser origin. New production progress will be stored on bible.sdarmorangevale.com; old data in localhost or another subdomain is not automatically transferred. No data is deleted by the domain change.
+
+Language preferences are saved in `ncc.language` in each origin's localStorage. A cross-host tab link carries the selected language (including Portuguese), and the receiving site saves it. The reading plan choice remains in `leitura2027.plan`; visiting the bare reading URL restores the chosen plan without resetting progress. Clearing site data or switching browser profiles does not transfer these preferences.

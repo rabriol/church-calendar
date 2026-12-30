@@ -358,3 +358,30 @@ test('new traditional plan offers the rest day without reading or audio buttons'
   await expect(daily.getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('combobox', {name:'Plano de leitura', exact:true})).toHaveValue('traditional-price');
 });
+
+test('remembers selected language and plan after refresh and reopening a bare reading link', async ({page}) => {
+  await page.goto('?lang=en&hoje=2027-01-07#leitura');
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+  await header.getByRole('button',{name:'Română',exact:true}).click();
+  await expect(page).toHaveURL(/lang=ro/);
+  await page.locator('#reading-plan').selectOption('chronological-price');
+  await expect(page.locator('#reading-plan')).toHaveValue('chronological-price');
+  await page.reload();
+  await expect(header.getByRole('button',{name:'Română',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#reading-plan')).toHaveValue('chronological-price');
+  await page.goto('#agenda');
+  await page.getByRole('link',{name:'Citire',exact:true}).click();
+  await expect(page.locator('#reading-plan')).toHaveValue('chronological-price');
+  await page.goto('#leitura');
+  await page.reload();
+  await expect(header.getByRole('button',{name:'Română',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#reading-plan')).toHaveValue('chronological-price');
+  await header.getByRole('button',{name:'Português',exact:true}).click();
+  await page.locator('#reading-plan').selectOption('thematic');
+  await page.goto('#leitura');
+  await page.reload();
+  await expect(header.getByRole('button',{name:'Português',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#reading-plan')).toHaveValue('thematic');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('leitura2027.read')))).toContain('2027-01-01');
+});

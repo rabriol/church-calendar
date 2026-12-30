@@ -35,7 +35,10 @@ const ReadingPage = () => {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => { savePlanChoice(plan.id); }, [plan.id]);
-  const choosePlan = id => { window.location.hash = planDashboardHref(id); };
+  const choosePlan = id => {
+    savePlanChoice(id);
+    window.location.hash = planDashboardHref(id);
+  };
   return <PlanReadingPage key={plan.id} plan={plan} opened={parseReaderHash(hash)} onPlanChange={choosePlan} />;
 };
 

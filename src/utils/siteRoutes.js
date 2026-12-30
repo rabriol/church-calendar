@@ -1,3 +1,5 @@
+import { isSiteLanguage } from './languageStorage.js';
+
 // Both production hosts are served by the same image. Local development and
 // GitHub Pages retain the existing two-tab hash navigation.
 export const SITE_HOSTS = {
@@ -27,12 +29,23 @@ export function redirectForLocation(location) {
 export function tabHref(tab, location, language) {
   const hostSite = siteForHost(location.hostname);
   if (!hostSite || hostSite === tab) return `#${tab}`;
-  const query = ['pt','en','es','ro'].includes(language) && language !== 'pt'
+  const query = isSiteLanguage(language)
     ? `?lang=${language}` : '';
   return `https://${SITE_HOSTS[tab]}/${query}#${tab}`;
 }
 
-export function initialSiteLanguage(search) {
+export function initialSiteLanguage(search, savedLanguage) {
   const language = new URLSearchParams(search).get('lang');
-  return ['pt','en','es','ro'].includes(language) ? language : 'pt';
+  if (isSiteLanguage(language)) return language;
+  return isSiteLanguage(savedLanguage) ? savedLanguage : 'pt';
 }
+
+// A cross-host link may contain an explicit language. Keep that query in sync
+// with later choices so reloading it never restores an older preference.
+export function languageSelectionUrl(location, language) {
+  const url = new URL(location.href);
+  if (!isSiteLanguage(language) || !url.searchParams.has('lang')) return null;
+  url.searchParams.set('lang', language);
+  return url.href;
+}
+

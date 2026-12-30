@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { translations } from '../i18n/translations';
-import { initialSiteLanguage } from '../utils/siteRoutes';
+import { initialSiteLanguage, languageSelectionUrl } from '../utils/siteRoutes';
+import { isSiteLanguage, loadLanguageChoice, saveLanguageChoice } from '../utils/languageStorage';
 
 const LanguageContext = createContext();
 
@@ -13,7 +14,9 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState(() => initialSiteLanguage(window.location.search));
+  const [language, setLanguage] = useState(() => initialSiteLanguage(window.location.search, loadLanguageChoice()));
+
+  useEffect(() => { saveLanguageChoice(language); }, [language]);
 
   const t = (key) => {
     const keys = key.split('.');
@@ -27,6 +30,10 @@ export const LanguageProvider = ({ children }) => {
   };
 
   const switchLanguage = (lang) => {
+    if (!isSiteLanguage(lang)) return;
+    saveLanguageChoice(lang);
+    const updatedUrl = languageSelectionUrl(window.location, lang);
+    if (updatedUrl) window.history.replaceState(window.history.state, '', updatedUrl);
     setLanguage(lang);
   };
 
