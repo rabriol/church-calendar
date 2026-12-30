@@ -5,6 +5,7 @@ Prefer the existing component where its contract fits. The components below foll
 | Component | Source | Use |
 |---|---|---|
 | AppHeader | `src/components/AppHeader.jsx` | NCC logo and brand; languages aligned with contextual heading; separate tab row |
+| AppFooter | `src/components/AppFooter.jsx` | Shared blue institutional footer, official NCC logo, localized navigation and church website link |
 | MonthPicker | `src/components/agenda/MonthPicker.jsx` | Agenda month control; Reading uses its expandable weekly calendar |
 | Icons | `src/components/agenda/Icons.jsx` | Existing stroke icons |
 | FilterChips | `src/components/ui/FilterChips.jsx` | Single-selection counts, based on LocationFilter |

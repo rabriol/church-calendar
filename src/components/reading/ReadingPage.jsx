@@ -11,6 +11,7 @@ import { loadPositions } from '../../utils/positions';
 import { adjacentReadingDays, planForHash, planDashboardHref } from '../../utils/readerNavigation';
 import { parseStored, summarize, todayKey } from '../../utils/reading';
 import AppHeader from '../AppHeader';
+import AppFooter from '../AppFooter';
 import ReadingDashboard from './ReadingDashboard';
 import VersionedReader from './VersionedReader';
 
@@ -109,6 +110,7 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
           onToggleChapter={(day, chapter) => toggleOne(day)(chapter)} s={s} r={r}
           language={language} summary={summary} />
       </div>
+      <AppFooter language={language} tab="leitura" />
     </div>
   );
 };

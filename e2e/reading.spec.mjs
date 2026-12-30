@@ -23,7 +23,7 @@ test('keeps distinct tabs and exposes the approved resume and status layout', as
   await expect(page.getByText('Não foi possível carregar a planilha. Mostrando eventos de exemplo.')).toBeVisible({timeout: 30000});
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({path:info.outputPath('agenda.png'), animations:'disabled'});
-  await page.getByRole('link',{name:'Leitura',exact:true}).click();
+  await page.getByRole('banner').getByRole('link',{name:'Leitura',exact:true}).click();
   await expect(page.getByRole('combobox',{name:'Plano de leitura',exact:true})).toHaveValue('traditional-price');
   await page.goto('?hoje=2027-01-07#leitura/plano/traditional');
   const passage = page.getByRole('heading', { name: 'Gênesis 20–22', exact: true });
@@ -61,7 +61,7 @@ test('keeps distinct tabs and exposes the approved resume and status layout', as
   await page.getByRole('button',{name:/Ver calendário/}).click();
   await page.getByRole('button',{name:/^8 janeiro:/}).click();
   await expect(page.getByRole('heading',{name:'Gênesis 23–26',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Agenda',exact:true}).click();
+  await page.getByRole('banner').getByRole('link',{name:'Agenda',exact:true}).click();
   await expect(page.getByRole('button',{name:/Todos os locais/})).toBeVisible();
 });
 
@@ -371,7 +371,7 @@ test('remembers selected language and plan after refresh and reopening a bare re
   await expect(header.getByRole('button',{name:'Română',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#reading-plan')).toHaveValue('chronological-price');
   await page.goto('#agenda');
-  await page.getByRole('link',{name:'Citire',exact:true}).click();
+  await page.getByRole('banner').getByRole('link',{name:'Citire',exact:true}).click();
   await expect(page.locator('#reading-plan')).toHaveValue('chronological-price');
   await page.goto('#leitura');
   await page.reload();
@@ -384,4 +384,24 @@ test('remembers selected language and plan after refresh and reopening a bare re
   await expect(header.getByRole('button',{name:'Português',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#reading-plan')).toHaveValue('thematic');
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('leitura2027.read')))).toContain('2027-01-01');
+});
+
+test('uses the same blue institutional footer at the bottom of both tabs', async ({page}) => {
+  await page.goto('#agenda');
+  const footer = page.locator('[data-testid="app-footer"]:visible');
+  await expect(footer).toHaveCount(1);
+  await expect(footer).toHaveCSS('background-color','rgb(43, 76, 126)');
+  await expect(footer.getByText('Northern California Conference')).toBeVisible();
+  await expect(footer.getByRole('link',{name:'Site da igreja'})).toHaveAttribute('href','https://www.sdarmncc.org/orangevale');
+  await footer.getByRole('link',{name:'Leitura',exact:true}).click();
+  await expect(footer).toHaveCount(1);
+  await expect(footer.getByRole('link',{name:'Leitura',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(footer).toHaveCSS('background-color','rgb(43, 76, 126)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('banner').getByRole('button',{name:'English',exact:true}).click();
+  await expect(footer.getByRole('link',{name:'Church website'})).toBeVisible();
+  await expect(footer.getByRole('link',{name:'Reading',exact:true})).toBeVisible();
+  await expect(footer.locator('img')).toBeVisible();
+  await footer.getByRole('link',{name:'Events',exact:true}).click();
+  await expect(footer.getByRole('link',{name:'Events',exact:true})).toHaveAttribute('aria-current','page');
 });

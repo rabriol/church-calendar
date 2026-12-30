@@ -15,6 +15,7 @@ import {
 } from '../../utils/agenda';
 import { SITES, siteName } from '../../data/sites';
 import AppHeader from '../AppHeader';
+import AppFooter from '../AppFooter';
 import MonthPicker from './MonthPicker';
 import LocationFilter from './LocationFilter';
 import NextEventCard from './NextEventCard';
@@ -188,12 +189,12 @@ const AgendaPage = () => {
   const selectedPanelKey = panelEvent ? getEventKey(panelEvent) : null;
 
   return (
-    <div className="min-h-screen bg-ground text-ink font-sans text-[15px] leading-[1.45]">
+    <div className="min-h-screen flex flex-col bg-ground text-ink font-sans text-[15px] leading-[1.45]">
       <AppHeader language={language} onLanguage={switchLanguage} tab="agenda">
         <MonthPicker s={s} year={year} month={month} onSelect={selectMonth} />
       </AppHeader>
 
-      <main className="max-w-[1280px] mx-auto px-4 lg:px-7 pt-4 pb-12 flex flex-col gap-4">
+      <main className="w-full max-w-[1280px] mx-auto px-4 lg:px-7 pt-4 pb-12 flex flex-col gap-4">
         <LocationFilter value={site} onChange={setSite} counts={counts} s={s} />
 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-6 lg:items-start">
@@ -291,6 +292,8 @@ const AgendaPage = () => {
           )}
         </div>
       </main>
+
+      <AppFooter language={language} tab="agenda" />
 
       {mobileDetailOpen && (
         <div className="fixed inset-0 z-30 bg-ground" role="dialog" aria-modal="true">
