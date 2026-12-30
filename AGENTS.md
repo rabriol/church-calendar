@@ -1,0 +1,10 @@
+# church-calendar — project instructions
+
+Before changing any user interface, read `docs/design-system/DESIGN_SYSTEM.md`, `COMPONENTS.md`, `PATTERNS.md`, and `CHECKLIST.md` in that directory. The current Agenda is the canonical visual reference; historical design specs under `docs/superpowers/` are not authoritative. The approved Reading layout is an adaptation of that same visual language.
+
+- Keep Agenda and Leitura separate tabs, with existing `#agenda` and `#leitura` navigation, shared `AppHeader` and PT/EN/ES/RO support.
+- Do not change Agenda's appearance or behavior without explicit approval. Refactoring shared primitives requires visual/behavioral parity, review and tests.
+- Use semantic Tailwind tokens, existing typefaces, spacing, icon and card patterns. Do not introduce additional colors, typography or visual patterns without approval.
+- Reuse components from `src/components/ui/`, the shared header, existing Agenda primitives and icon set where suitable. Keep domain logic separate.
+- Preserve reading text/audio, localStorage compatibility, URL deep links, progress and accessibility. Do not reset existing data.
+- Run `npm test` and `npm run build`; follow the UI validation checklist. Record any unverified checks and update the design system only for approved decisions.

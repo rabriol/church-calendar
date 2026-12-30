@@ -30,7 +30,7 @@ const MonthPicker = ({ s, year, month, onSelect }) => {
   }, [open]);
 
   return (
-    <div ref={root} className="relative self-start">
+    <div ref={root} className="relative self-start min-w-0 max-w-full">
       <button
         ref={trigger}
         type="button"
@@ -39,12 +39,12 @@ const MonthPicker = ({ s, year, month, onSelect }) => {
           setShownYear(year);
           setOpen(!open);
         }}
-        className="flex items-center gap-2 min-h-11 font-display text-[26px] font-bold leading-tight"
+        className="flex items-center gap-2 min-h-11 max-w-full font-display text-[22px] min-[375px]:text-[26px] font-bold leading-tight text-left"
       >
-        <span>
+        <span className="min-w-0">
           <span className="capitalize">{s.months[month]}</span> {year}
         </span>
-        <ChevronDown size={20} className={open ? 'rotate-180' : ''} />
+        <ChevronDown size={20} className={`shrink-0 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (

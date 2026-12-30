@@ -28,3 +28,7 @@ events-sync/credentials.json
 events-sync/token.json
 events-sync/.venv
 events-sync/__pycache__
+
+# Browser test artifacts
+/test-results/
+/playwright-report/

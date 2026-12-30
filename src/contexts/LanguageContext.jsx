@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import { translations } from '../i18n/translations';
+import { initialSiteLanguage } from '../utils/siteRoutes';
 
 const LanguageContext = createContext();
 
@@ -12,7 +13,7 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState('pt');
+  const [language, setLanguage] = useState(() => initialSiteLanguage(window.location.search));
 
   const t = (key) => {
     const keys = key.split('.');

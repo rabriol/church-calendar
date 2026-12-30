@@ -14,7 +14,8 @@ import {
   splitSeries,
 } from '../../utils/agenda';
 import { SITES, siteName } from '../../data/sites';
-import AgendaHeader from './AgendaHeader';
+import AppHeader from '../AppHeader';
+import MonthPicker from './MonthPicker';
 import LocationFilter from './LocationFilter';
 import NextEventCard from './NextEventCard';
 import SeriesBanner from './SeriesBanner';
@@ -188,14 +189,9 @@ const AgendaPage = () => {
 
   return (
     <div className="min-h-screen bg-ground text-ink font-sans text-[15px] leading-[1.45]">
-      <AgendaHeader
-        s={s}
-        language={language}
-        onLanguage={switchLanguage}
-        year={year}
-        month={month}
-        onSelectMonth={selectMonth}
-      />
+      <AppHeader language={language} onLanguage={switchLanguage} tab="agenda">
+        <MonthPicker s={s} year={year} month={month} onSelect={selectMonth} />
+      </AppHeader>
 
       <main className="max-w-[1280px] mx-auto px-4 lg:px-7 pt-4 pb-12 flex flex-col gap-4">
         <LocationFilter value={site} onChange={setSite} counts={counts} s={s} />
@@ -277,7 +273,7 @@ const AgendaPage = () => {
           </div>
 
           {isDesktop && (
-            <aside className="sticky top-[96px] max-h-[calc(100vh-112px)] overflow-y-auto bg-white border border-line rounded-[20px] p-5">
+            <aside className="sticky top-[140px] max-h-[calc(100vh-156px)] overflow-y-auto bg-white border border-line rounded-[20px] p-5">
               {panelEvent ? (
                 <EventDetail
                   event={panelEvent}

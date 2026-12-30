@@ -1,0 +1,360 @@
+import { test, expect } from '@playwright/test';
+
+// Deterministic fixture: no live Sheets, YouVersion or translation-service requests.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    return ['127.0.0.1','localhost','fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname) ? route.continue() : route.abort();
+  });
+  await page.clock.setFixedTime(new Date('2025-01-05T18:00:00Z'));
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('fixture-initialized')) return;
+    sessionStorage.setItem('fixture-initialized', '1');
+    localStorage.setItem('leitura2027.version', JSON.stringify({pt:{id:'local'}}));
+    localStorage.setItem('leitura2027.read', JSON.stringify(['2027-01-01','2027-01-02','2027-01-03','2027-01-04','2027-01-06']));
+    localStorage.setItem('leitura2027.chapters', JSON.stringify(['2027-01-07:0-20']));
+    localStorage.setItem('leitura2027.position', JSON.stringify({'2027-01-07':{read:'0-21-12',updatedAt:1}}));
+  });
+});
+
+test('keeps distinct tabs and exposes the approved resume and status layout', async ({ page }, info) => {
+  await page.goto('?hoje=2027-01-07#agenda');
+  await expect(page.getByRole('button', { name: /Todos os locais/ })).toBeVisible();
+  await expect(page.getByText('Não foi possível carregar a planilha. Mostrando eventos de exemplo.')).toBeVisible({timeout: 30000});
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path:info.outputPath('agenda.png'), animations:'disabled'});
+  await page.getByRole('link',{name:'Leitura',exact:true}).click();
+  await expect(page.getByRole('combobox',{name:'Plano de leitura',exact:true})).toHaveValue('traditional-price');
+  await page.goto('?hoje=2027-01-07#leitura/plano/traditional');
+  const passage = page.getByRole('heading', { name: 'Gênesis 20–22', exact: true });
+  await expect(passage).toBeVisible();
+  await expect(passage).toHaveCSS('font-weight', '700');
+  await expect(passage).toHaveCSS('font-size', info.project.name === 'mobile' ? '28px' : '32px');
+  const currentReading = page.getByRole('region', { name: 'Leitura do dia', exact: true });
+  await expect(currentReading).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  const highlight = currentReading.getByTestId('current-reading-highlight');
+  await expect(highlight).toHaveCSS('background-color', 'rgb(228, 233, 242)');
+  await expect(highlight.getByRole('heading', {name:'Gênesis 20–22',exact:true})).toBeVisible();
+  await expect(highlight.getByRole('progressbar')).toHaveCount(0);
+  await expect(highlight.getByRole('link')).toHaveCount(0);
+  await expect(currentReading.getByRole('link',{name:'Continuar lendo',exact:true})).toBeVisible();
+  await expect(currentReading.getByRole('link',{name:'Ouvir',exact:true})).toBeVisible();
+  await expect(page.getByText('Você parou em Gênesis 21:12',{exact:true})).toBeVisible();
+  await expect(page.getByRole('progressbar',{name:'Progresso anual'})).toBeVisible();
+  const calendar = page.getByRole('region', {name:'Esta semana', exact:true});
+  const chapters = page.getByRole('region', {name:'Capítulos', exact:true});
+  const calendarBox = await calendar.boundingBox();
+  const chapterBox = await chapters.boundingBox();
+  if (info.project.name === 'desktop') {
+    expect(Math.abs(calendarBox.y - chapterBox.y)).toBeLessThan(2);
+    expect(Math.abs(calendarBox.height - chapterBox.height)).toBeLessThan(2);
+  } else {
+    expect(chapterBox.y).toBeGreaterThanOrEqual(calendarBox.y + calendarBox.height);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path:info.outputPath('reading.png'), animations:'disabled'});
+  await page.getByRole('button',{name:/Gênesis 14–16/}).click();
+  await expect(page.getByRole('heading',{name:'Gênesis 14–16',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Voltar à leitura atual',exact:true}).click();
+  await expect(passage).toBeVisible();
+  await page.getByRole('button',{name:/Ver calendário/}).click();
+  await page.getByRole('button',{name:/^8 janeiro:/}).click();
+  await expect(page.getByRole('heading',{name:'Gênesis 23–26',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Agenda',exact:true}).click();
+  await expect(page.getByRole('button',{name:/Todos os locais/})).toBeVisible();
+});
+
+test('opens a day detail and stores chapter changes', async ({page}) => {
+  await page.goto('?hoje=2027-01-07#leitura/plano/traditional');
+  await expect(page.getByRole('heading',{name:'Gênesis 20–22',exact:true})).toBeVisible();
+  const checkbox = page.getByRole('button',{name:'Marcar capítulo como lido: Gênesis 21',exact:true});
+  await expect(checkbox).toBeVisible();
+  await checkbox.click();
+  await expect(checkbox).toHaveAttribute('aria-pressed','true');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chapters')))).toContain('2027-01-07:0-21');
+  await page.getByRole('link',{name:'Ouvir',exact:true}).click();
+  await expect(page).toHaveURL(/#leitura\/ler\/2027-01-07\/ouvir$/);
+});
+
+test('keeps the open-Bible reader and original player visual identity', async ({page}, info) => {
+  await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05');
+  const book = page.getByTestId('bible-pages');
+  await expect(book.getByRole('heading', {name:'Gênesis 14–16', exact:true})).toBeVisible();
+  await expect(page.getByTestId('bible-page-flow')).toHaveCSS('column-count', info.project.name === 'mobile' ? '1' : '2');
+  const cap = page.getByTestId('chapter-drop-cap').first();
+  await expect(cap).toHaveText('14');
+  await expect(cap).toHaveCSS('color', 'rgb(43, 76, 126)');
+  await expect(cap).toHaveCSS('font-weight', '700');
+  await expect(book.getByRole('combobox', {name:'Versão da Bíblia'})).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path:info.outputPath('bible-reader.png'), animations:'disabled'});
+  await page.locator('#v-0-14-1').click();
+  await expect(page.getByRole('link', {name:'Compartilhar no WhatsApp'})).toBeVisible();
+  await page.getByRole('button', {name:'Fechar',exact:true}).click();
+  await page.getByRole('button', {name:'Texto',exact:true}).click();
+  const settings = page.getByRole('dialog', {name:'Texto'});
+  await expect(settings).toBeVisible();
+  await settings.getByRole('button', {name:'Sépia',exact:true}).click();
+  await expect(book).toHaveCSS('background-color', 'rgb(248, 240, 220)');
+  await settings.getByRole('button', {name:'Aumentar letra'}).click();
+  await page.screenshot({path:info.outputPath('text-settings.png'), animations:'disabled'});
+  await page.keyboard.press('Escape');
+  await expect(settings).toHaveCount(0);
+  await page.getByRole('button', {name:'Próxima página'}).click();
+  await expect(page.getByText(/^Página 2 de /)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05/ouvir');
+  const cover = page.getByTestId('audio-cover');
+  await expect(cover).toBeVisible();
+  await expect(cover).toHaveCSS('background-color','rgb(43, 76, 126)');
+  await expect(cover).toContainText('Gênesis');
+  const bounds = await cover.boundingBox();
+  expect(Math.abs(bounds.width - bounds.height)).toBeLessThan(2);
+  await expect(page.getByRole('heading',{name:/^Gênesis (14|15|16)/}).first()).toBeVisible();
+  await expect(page.getByRole('button',{name:'Voltar 10 segundos'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Avançar 10 segundos'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Velocidade:/})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Pausar',exact:true})).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('audio-player.png'), animations:'disabled'});
+});
+
+test('shows adjacent verses and follows the audio position inside the transcript', async ({page}, info) => {
+  await page.goto('?hoje=2027-01-05#leitura/plano/traditional');
+  await page.evaluate(() => {
+    const positions = JSON.parse(localStorage.getItem('leitura2027.position'));
+    positions['2027-01-05'] = {audio:'0-14-3', updatedAt:Date.now()};
+    localStorage.setItem('leitura2027.position', JSON.stringify(positions));
+  });
+  await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05/ouvir');
+  const transcript = page.getByTestId('verse-transcript');
+  const active = transcript.locator('[aria-current="true"]');
+  await expect(active).toHaveAttribute('data-verse-id','0-14-3');
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => transcript.evaluate(el => {
+    const viewport = el.getBoundingClientRect();
+    const visible = id => {
+      const rect = el.querySelector(`[data-verse-id="${id}"]`).getBoundingClientRect();
+      return Math.min(rect.bottom, viewport.bottom) - Math.max(rect.top, viewport.top);
+    };
+    return visible('0-14-2') > 12 && visible('0-14-4') > 12;
+  })).toBe(true);
+  await page.screenshot({path:info.outputPath('audio-transcript.png'), animations:'disabled'});
+  const before = await transcript.evaluate(el => el.scrollTop);
+  await page.getByRole('button',{name:'Avançar 10 segundos'}).click();
+  await expect(active).not.toHaveAttribute('data-verse-id','0-14-3');
+  await expect.poll(() => transcript.evaluate(el => el.scrollTop)).toBeGreaterThan(before);
+  await expect(page.getByRole('button',{name:'Pausar',exact:true})).toHaveCount(0);
+});
+
+test('aligns languages with the heading and shows NCC branding in both tabs', async ({page}, info) => {
+  await page.goto('#agenda');
+  const header = page.getByRole('banner');
+  const heading = header.getByTestId('header-heading');
+  const languages = header.getByRole('group',{name:'Idioma / Language'});
+  const checkHeader = async () => {
+    await expect(header.getByText('NCC',{exact:true})).toBeVisible();
+    await expect.poll(() => header.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    const title = await heading.boundingBox();
+    const selector = await languages.boundingBox();
+    expect(Math.abs(title.y + title.height / 2 - selector.y - selector.height / 2)).toBeLessThan(2);
+    expect(title.x + title.width).toBeLessThanOrEqual(selector.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  };
+  await checkHeader();
+  await heading.getByRole('button').click();
+  await header.getByRole('button',{name:'setembro 2025',exact:true}).click();
+  for (const language of ['English','Español','Română','Português']) {
+    const button = languages.getByRole('button',{name:language,exact:true});
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed','true');
+    await checkHeader();
+  }
+  await page.screenshot({path:info.outputPath('ncc-header-agenda.png'), animations:'disabled'});
+  await header.getByRole('link',{name:'Leitura',exact:true}).click();
+  await checkHeader();
+  await expect(heading.getByRole('heading',{name:'Bíblia 2027',exact:true})).toBeVisible();
+  await page.screenshot({path:info.outputPath('ncc-header-reading.png'), animations:'disabled'});
+});
+
+test('pending days are always visible, without counting future or completed readings', async ({page}) => {
+  await page.goto('?hoje=2026-12-29#leitura/plano/traditional');
+  const queue = page.getByRole('region',{name:'Dias pendentes',exact:true});
+  await expect(queue.getByText('0 dias em aberto',{exact:true})).toBeVisible();
+  await expect(queue.getByText(/Nenhum dia pendente/)).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Pendentes/})).toBeEnabled();
+  await page.getByRole('button',{name:/^Pendentes/}).click();
+  await expect(queue).toBeInViewport();
+
+  await page.goto('?hoje=2027-01-06#leitura/plano/traditional');
+  await expect(queue.getByText('1 dia em aberto',{exact:true})).toBeVisible();
+  await queue.getByRole('button',{name:/Gênesis 14–16/}).click();
+  await expect(page.getByRole('heading',{name:'Gênesis 14–16',exact:true})).toBeVisible();
+  await page.getByRole('region',{name:'Capítulos',exact:true}).getByRole('button',{name:'Marcar como lido',exact:true}).click();
+  await expect(queue.getByText('0 dias em aberto',{exact:true})).toBeVisible();
+  await expect(queue.getByText(/Nenhum dia pendente/)).toBeVisible();
+});
+
+test('opens the planned chapters, navigates reading days and preserves the saved chapter', async ({page}) => {
+  await page.goto('?hoje=2027-01-07#leitura/plano/traditional');
+  await page.getByRole('link',{name:'Continuar lendo',exact:true}).click();
+  const book = page.getByTestId('bible-pages');
+  const chapter = book.getByRole('combobox',{name:'Capítulo da leitura'});
+  await expect(book.getByRole('heading',{name:'Gênesis 20–22',exact:true})).toBeVisible();
+  await expect(chapter).toHaveValue('0-21');
+  await expect(chapter.locator('option')).toHaveCount(3);
+  await chapter.selectOption('0-22');
+  await expect(chapter).toHaveValue('0-22');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-07'].read)).toBe('0-22');
+  const before = await page.evaluate(() => localStorage.getItem('leitura2027.read'));
+  await page.getByRole('link',{name:'Próximo dia',exact:true}).click();
+  await expect(page).toHaveURL(/#leitura\/ler\/2027-01-08$/);
+  await expect(book.getByRole('heading',{name:'Gênesis 23–26',exact:true})).toBeVisible();
+  await expect(chapter).toHaveValue('0-23');
+  await page.getByRole('link',{name:'Dia anterior',exact:true}).click();
+  await expect(book.getByRole('heading',{name:'Gênesis 20–22',exact:true})).toBeVisible();
+  await expect(chapter).toHaveValue('0-22');
+  expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(before);
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-01');
+  await expect(page.getByRole('button',{name:'Dia anterior',exact:true})).toBeDisabled();
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-12-31');
+  await expect(page.getByRole('button',{name:'Próximo dia',exact:true})).toBeDisabled();
+});
+
+test('audio completion action is close to the cover before the timeline', async ({page}) => {
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
+  const cover = page.getByTestId('audio-cover');
+  const mark = page.getByRole('button',{name:'Marcar como lido',exact:true});
+  const timeline = page.getByRole('progressbar',{name:'Ouvir',exact:true});
+  await expect(mark).toBeVisible();
+  const coverBox = await cover.boundingBox();
+  const markBox = await mark.boundingBox();
+  const timelineBox = await timeline.boundingBox();
+  expect(markBox.y).toBeGreaterThan(coverBox.y + coverBox.height);
+  expect(markBox.y + markBox.height).toBeLessThan(timelineBox.y);
+  await mark.click();
+  await expect(page.getByRole('button',{name:'Lido ✓ (desmarcar)',exact:true})).toHaveAttribute('aria-pressed','true');
+});
+
+test('keeps narration attribution in a separate footer below the audio transcript', async ({page}) => {
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
+  const credits = page.getByTestId('narration-credits');
+  const transcript = page.getByTestId('verse-transcript');
+  await expect(credits).toBeVisible();
+  await expect(credits).toContainText('A voz é a do seu aparelho.');
+  const footerBox = await credits.boundingBox();
+  const textBox = await transcript.boundingBox();
+  expect(footerBox.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
+  await expect(credits).toHaveCSS('position','static');
+  await page.getByRole('button',{name:'Ler',exact:true}).click();
+  await expect(credits).toHaveCount(0);
+});
+
+test('reading progress persists locally after reload and is isolated between browser contexts', async ({page, browser}) => {
+  await page.goto('?hoje=2027-01-07#leitura/plano/traditional');
+  const chapters = page.getByRole('region',{name:'Capítulos',exact:true});
+  await chapters.getByRole('button',{name:'Marcar como lido',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.read')))).toContain('2027-01-07');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.read')))).toContain('2027-01-07');
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
+  await expect(page.getByRole('button',{name:'Lido ✓ (desmarcar)',exact:true})).toHaveAttribute('aria-pressed','true');
+
+  // A separate browser context represents a new user/browser profile.
+  const other = await browser.newContext();
+  try {
+    const otherPage = await other.newPage();
+    await otherPage.route('**/*', route => {
+      const url = new URL(route.request().url());
+      return ['127.0.0.1','localhost','fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname) ? route.continue() : route.abort();
+    });
+    await otherPage.goto(page.url());
+    await expect(otherPage.getByRole('button',{name:'Marcar como lido',exact:true})).toHaveAttribute('aria-pressed','false');
+    const stored = await otherPage.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.read') || '[]'));
+    expect(stored).not.toContain('2027-01-07');
+  } finally {
+    await other.close();
+  }
+});
+
+test('switches annual reading plans without mixing saved progress or passages', async ({page}) => {
+  await page.goto('?hoje=2027-01-01#leitura');
+  const selector = page.getByRole('combobox',{name:'Plano de leitura',exact:true});
+  await expect(selector).toHaveValue('traditional-price');
+  const traditional = await page.evaluate(() => localStorage.getItem('leitura2027.read'));
+  await selector.selectOption('thematic');
+  await expect(selector).toHaveValue('thematic');
+  const daily = page.getByRole('region',{name:'Leitura do dia',exact:true});
+  await expect(daily.getByRole('heading',{name:'Gênesis 1–2; Salmos 8; Hebreus 1',exact:true})).toBeVisible();
+  await daily.getByRole('link',{name:'Ler',exact:true}).click();
+  await expect(page).toHaveURL(/#leitura\/plano\/thematic\/ler\/2027-01-01$/);
+  const book = page.getByTestId('bible-pages');
+  const chapter = book.getByRole('combobox',{name:'Capítulo da leitura'});
+  await expect(chapter.locator('option')).toHaveCount(4);
+  await chapter.selectOption('57-1');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.thematic.position'))['2027-01-01'].read)).toBe('57-1');
+  await page.getByRole('link',{name:'Próximo dia',exact:true}).click();
+  await expect(book.getByRole('heading',{name:'Gênesis 3–5; Hebreus 2',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Dia anterior',exact:true}).click();
+  await expect(chapter).toHaveValue('57-1');
+  await page.getByRole('link',{name:'Voltar',exact:true}).click();
+  await page.getByRole('region',{name:'Capítulos',exact:true}).getByRole('button',{name:'Marcar como lido',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.thematic.read')))).toContain('2027-01-01');
+  await selector.selectOption('traditional-price');
+  await expect(selector).toHaveValue('traditional-price');
+  expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(traditional);
+  await selector.selectOption('thematic');
+  await page.reload();
+  await expect(selector).toHaveValue('thematic');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.thematic.read')))).toContain('2027-01-01');
+});
+
+test('chronological plan uses the historical itinerary in reader and audio with separate progress', async ({page}) => {
+  await page.goto('?hoje=2027-01-17#leitura');
+  const selector = page.getByRole('combobox',{name:'Plano de leitura',exact:true});
+  await expect(selector.locator('option')).toHaveCount(3);
+  const original = await page.evaluate(() => localStorage.getItem('leitura2027.read'));
+  await selector.selectOption('chronological-price');
+  await expect(selector).toHaveValue('chronological-price');
+  const daily = page.getByRole('region',{name:'Leitura do dia',exact:true});
+  await expect(daily.getByRole('heading',{name:'Gênesis 25–27:29',exact:true})).toBeVisible();
+  await daily.getByRole('link',{name:'Ler',exact:true}).click();
+  const book = page.getByTestId('bible-pages');
+  await expect(book.getByRole('heading',{name:'Gênesis 25–27:29',exact:true})).toBeVisible();
+  await expect(book.locator('#v-0-27-29')).toHaveCount(1);
+  await expect(book.locator('#v-0-27-30')).toHaveCount(0);
+  await book.getByRole('combobox',{name:'Capítulo da leitura'}).selectOption('0-27');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chronological-price.position'))['2027-01-17'].read)).toBe('0-27');
+  await page.getByRole('link',{name:'Voltar',exact:true}).click();
+  await daily.getByRole('link',{name:'Ouvir',exact:true}).click();
+  await expect(page).toHaveURL(/#leitura\/plano\/chronological-price\/ler\/2027-01-17\/ouvir$/);
+  await expect(page.getByTestId('audio-cover')).toContainText('Gênesis');
+  await page.getByRole('button',{name:'Marcar como lido',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chronological-price.read')))).toContain('2027-01-17');
+  expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(original);
+  expect(await page.evaluate(() => localStorage.getItem('leitura2027.thematic.read'))).toBeNull();
+});
+
+test('downloads a six-page NCC PDF of the selected annual plan', async ({ page }) => {
+  await page.goto('?hoje=2027-01-01#leitura');
+  await page.getByRole('combobox', { name: 'Plano de leitura', exact: true }).selectOption('thematic');
+  const event = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Baixar PDF', exact: true }).click();
+  const download = await event;
+  expect(download.suggestedFilename()).toBe('NCC-Biblia-2027-thematic-pt.pdf');
+  const { readFile } = await import('node:fs/promises');
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 8).toString()).toBe('%PDF-1.4');
+  expect(bytes.toString('latin1')).toContain('/Count 6');
+  expect(await download.failure()).toBeNull();
+});
+
+test('new traditional plan offers the rest day without reading or audio buttons', async ({ page }) => {
+  await page.goto('?hoje=2027-12-31#leitura/plano/traditional-price/ler/2027-12-31');
+  const daily = page.getByRole('region', {name:'Leitura do dia', exact:true});
+  await expect(daily.getByRole('heading', {name:'Dia sem leitura', exact:true})).toBeVisible();
+  await expect(daily.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('combobox', {name:'Plano de leitura', exact:true})).toHaveValue('traditional-price');
+});

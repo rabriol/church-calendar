@@ -1,0 +1,394 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { bibleBooks } from '../../data/bibleBooks';
+import { externalChapterUrl } from '../../data/translations';
+import { useNarration } from '../../hooks/useNarration';
+import { canSpeak, useSpeech } from '../../hooks/useSpeech';
+import { loadPosition, savePosition } from '../../utils/positions';
+import { chaptersOf, chapterUnits, selectChapterVerses, isChapterDone, whatsappUrl } from '../../utils/progress';
+import { readerStart, planDashboardHref } from '../../utils/readerNavigation';
+import { formatPassages, formatPassage } from '../../utils/reading';
+import { getDashboardStrings } from '../../i18n/readingDashboardStrings';
+import { dayLabel } from '../agenda/format';
+import { ChevronLeft, ExternalLink } from '../agenda/Icons';
+import BiblePages from './BiblePages';
+import ModeSwitch from './ModeSwitch';
+import { ListenView } from './Player';
+import { loadSettings, saveSettings, THEMES } from '../../utils/textSettings';
+import TextSettings from './TextSettings';
+import VersionSelect from './VersionSelect';
+import ReadingDayNavigation from './ReadingDayNavigation';
+import { loadPassages } from '../../utils/youversion';
+import { spokenVerses } from '../../utils/verseFollow';
+
+const loadChapters = async (day, text) => {
+  if (!text.dir) {
+    const data = await loadPassages(text.id, chaptersOf(day));
+    return { ...data, chapters: data.chapters.map(c => ({ ...c, verses: selectChapterVerses(c, c.verses) })) };
+  }
+  const { dir } = text;
+  const books = new Map();
+  await Promise.all(
+    [...new Set(day.passages.map(p => p.book))].map(async book => {
+      const response = await fetch(`${import.meta.env.BASE_URL}bible/${dir}/${book}.json`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      books.set(book, await response.json());
+    })
+  );
+  return { chapters: chaptersOf(day).map(c => ({ ...c, verses: selectChapterVerses(c, books.get(c.book)[c.chapter - 1]) })) };
+};
+
+const control = 'min-h-11 min-w-11 px-3 rounded-xl bg-white border border-line text-accent hover:border-muted font-bold flex items-center justify-center gap-2';
+
+// Text and audio of one day. Remounted when the day or the language changes.
+const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, onToggle, onToggleChapter, s, r, language, text, versions, onVersion, onUnavailable }) => {
+  const d = getDashboardStrings(language);
+  const [chapters, setChapters] = useState(null);
+  const [copyright, setCopyright] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [settings, setSettings] = useState(loadSettings);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const pages = useRef(null);
+  const [shared, setShared] = useState(null);
+  const [mode, setMode] = useState(startMode === 'listen' ? 'listen' : 'read');
+  // True once the person has been to the player, so only then the text slides back in
+  const [wasListening, setWasListening] = useState(false);
+  const swipeFrom = useRef(null);
+  const [initial] = useState(() => readerStart(day, isRead, done, loadPosition(day.date, planId), startChapter));
+  const restored = useRef(false);
+  const readRestored = useRef(false);
+  // Restoring the audio position must not turn the page away from the reading position
+  const keepPage = useRef(false);
+
+  useEffect(() => {
+    if (!text) return undefined;
+    let cancelled = false;
+    loadChapters(day, text)
+      .then((data) => {
+        if (cancelled) return;
+        setCopyright(data.copyright || '');
+        setChapters(data.chapters);
+      })
+      .catch((error) => {
+        console.error('Could not load the Bible text:', error);
+        if (cancelled) return;
+        if (onUnavailable) onUnavailable();
+        else setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // `text` is rebuilt on every render; the reader is remounted when the version changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day, attempt]);
+
+  // What is read aloud: each chapter's title, then its verses
+  const spoken = useMemo(
+    () =>
+      (chapters || []).flatMap((c) => [
+        { id: `${c.book}-${c.chapter}`, text: `${bibleBooks[c.book].names[language]} ${c.chapter}.` },
+        ...c.verses.map(([n, verse]) => ({ id: `${c.book}-${c.chapter}-${n}`, text: verse })),
+      ]),
+    [chapters, language]
+  );
+  const deviceVerses = useMemo(() => spokenVerses(spoken), [spoken]);
+  const device = useSpeech(spoken.map((x) => x.text), text?.voice);
+  // Recorded narration where YouVersion has it; the device voice covers the rest and any failure
+  const narration = useNarration(language, text?.id === 'local' ? null : text?.id, day, spoken.map((x) => x.id));
+  const recorded = narration.status === 'ready' && Boolean(chapters);
+  const speech = recorded ? narration : device;
+  const current = speech.index === null ? null : spoken[speech.index]?.id;
+
+  // Open the planned passage immediately; audio loading must not delay the reading position.
+  useLayoutEffect(() => {
+    if (!chapters || readRestored.current) return;
+    readRestored.current = true;
+    pages.current?.goTo(initial.readAt);
+  }, [chapters, initial.readAt]);
+
+  useEffect(() => {
+    if (!spoken.length || restored.current || narration.status === 'loading') return;
+    restored.current = true;
+    const index = spoken.findIndex((x) => x.id === initial.audioAt);
+    if (index > 0) {
+      keepPage.current = true;
+      speech.moveTo(index);
+    }
+  });
+
+  useEffect(() => {
+    if (!current) return;
+    if (keepPage.current) {
+      keepPage.current = false;
+      return;
+    }
+    savePosition(day.date, { audio: current }, planId);
+    pages.current?.goTo(current);
+  }, [current, day.date, planId]);
+
+  const switchMode = (next) => {
+    if (next === mode) return;
+    setMode(next);
+    setShared(null);
+    setSettingsOpen(false);
+    if (next === 'listen') setWasListening(true);
+    window.scrollTo(0, 0);
+  };
+
+  // Back on the text while the voice is playing: open the page it is on
+  useLayoutEffect(() => {
+    if (mode === 'read' && speech.playing) pages.current?.goTo(current);
+    // Only a change of mode moves the page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  const halfVerse = day.passages.some(p => p.fromPart || p.toPart);
+  const canListen = Boolean(chapters && narration.status !== 'loading' && (recorded || canSpeak));
+  const playingItem = spoken[speech.index ?? 0];
+  const firstChapter = chaptersOf(day)[0];
+  const [playingBook, playingChapter] = (playingItem?.id || `${firstChapter.book}-${firstChapter.chapter}`).split('-').map(Number);
+  const playingName = bibleBooks[recorded ? narration.book : playingBook].names[language];
+  // A chapter's spoken title is not a verse: show the verse that follows it
+  const onTitle = playingItem?.id.split('-').length === 2;
+  const verseItem = onTitle ? spoken[(speech.index ?? 0) + 1] : playingItem;
+
+  // A sideways swipe turns the page while reading, and leaves the player while listening
+  const swipe = {
+    start: (event) => {
+      swipeFrom.current = [event.touches[0].clientX, event.touches[0].clientY];
+    },
+    end: (event) => {
+      if (!swipeFrom.current) return 0;
+      const dx = event.changedTouches[0].clientX - swipeFrom.current[0];
+      const dy = event.changedTouches[0].clientY - swipeFrom.current[1];
+      swipeFrom.current = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < 2 * Math.abs(dy)) return 0;
+      return dx < 0 ? 1 : -1;
+    },
+  };
+
+  const change = (patch) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  const sharedVerse = shared && (() => {
+    const [book, chapter, n] = shared.split('-').map(Number);
+    const verse = chapters.find(c => c.book === book && c.chapter === chapter && c.verses.some(v => v[0] === n))?.verses.find(v => v[0] === n)?.[1];
+    return { text: verse, reference: `${bibleBooks[book].names[language]} ${chapter}:${n}` };
+  })();
+
+  return (
+    <main
+      style={THEMES[settings.theme]}
+      className={`${mode === 'read' ? 'max-w-[1000px] pb-3' : 'max-w-[720px] flex-1 pb-6'} w-full mx-auto px-4 lg:px-7 pt-3 flex flex-col gap-3 overflow-x-clip`}
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <a href={planDashboardHref(planId)} aria-label={r.back} className="justify-self-start min-w-11 h-11 pr-2 flex items-center gap-0.5 font-semibold text-muted">
+          <ChevronLeft size={22} />
+          <span className="hidden sm:inline">{r.back}</span>
+        </a>
+        {(canListen || mode === 'listen') ? <ModeSwitch mode={mode} onChange={switchMode} r={r} /> : <span />}
+        <div className="justify-self-end">
+          {chapters && mode === 'read' && (
+            <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className={control}>Aa</button>
+          )}
+        </div>
+      </div>
+
+      {halfVerse && <p className="text-center text-xs text-muted">{d.halfVerseNote}</p>}
+      {mode === 'listen' && (
+        <div
+          onTouchStart={swipe.start}
+          onTouchEnd={(event) => swipe.end(event) === -1 && switchMode('read')}
+          className="motion-safe:animate-from-right flex flex-col gap-4 w-full max-w-[460px] mx-auto"
+        >
+          <span className="text-center text-xs font-bold tracking-wider uppercase text-muted">{dayLabel(day.date, s)}</span>
+          <ListenView
+            speech={speech}
+            book={playingName}
+            chapter={recorded ? narration.chapter : playingChapter}
+            verseNumber={recorded ? narration.verseNumber : verseItem?.id.split('-')[2]}
+            verses={recorded ? narration.verses : deviceVerses}
+            activeVerseId={recorded ? `${narration.book}-${narration.chapter}-${narration.verseNumber}` : verseItem?.id}
+            position={recorded ? narration.position : onTitle ? null : speech.position}
+            exact={recorded}
+            completionAction={<button type="button" aria-pressed={isRead} onClick={() => onToggle(day.date)} className={`min-h-11 w-full max-w-[260px] rounded-xl px-3 font-bold text-sm ${isRead ? 'bg-give-tint text-give' : 'border border-line bg-white text-accent hover:border-muted'}`}>
+              {isRead ? r.unmark : r.markRead}
+            </button>}
+            r={r}
+          />
+        </div>
+      )}
+
+      {/* The text stays mounted, so the person's page is kept while the player is shown */}
+      <div className={`${mode === 'read' ? 'flex' : 'hidden'} flex-col gap-3 ${wasListening ? 'motion-safe:animate-from-left' : ''}`}>
+
+      <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />
+
+      {!chapters && <h2 className="font-display text-[24px] font-bold">{formatPassages(day.passages, bibleBooks, language)}</h2>}
+
+      {!text && (
+        <ul className="flex flex-col gap-2">
+          {chaptersOf(day).map((c, i) => (
+            <li key={`${c.book}-${c.chapter}-${i}`}>
+              <a href={externalChapterUrl(c.book, c.chapter)} target="_blank" rel="noopener noreferrer" className={`${control} justify-between`}>
+                {formatPassage({ ...c, from: c.chapter, to: c.chapter }, bibleBooks, language)} · {r.openExternal}
+                <ExternalLink size={16} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {text && !chapters && !failed && <p className="py-10 text-center text-muted">{r.loadingText}</p>}
+
+      {failed && (
+        <div className="p-4 rounded-2xl bg-[#FDF1CC] text-[#6B5310] flex flex-col items-start gap-2">
+          {r.textError}
+          <button
+            type="button"
+            className={control}
+            onClick={() => {
+              setFailed(false);
+              setAttempt(attempt + 1);
+            }}
+          >
+            {r.retry}
+          </button>
+        </div>
+      )}
+
+      {chapters && (
+        <BiblePages
+          ref={pages}
+          head={formatPassages(day.passages, bibleBooks, language)}
+          initialChapter={initial.chapter}
+          tools={chapter => <div className="flex flex-wrap gap-2 max-w-full">
+            <select
+              aria-label={r.chapterSelection}
+              value={chapter}
+              onChange={event => {
+                const id = event.target.value;
+                setShared(null);
+                pages.current?.goTo(id);
+                savePosition(day.date, { read: id }, planId);
+              }}
+              className="max-w-full min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate"
+            >
+              {chapterUnits(day).map(c => <option key={`${c.book}-${c.chapter}`} value={`${c.book}-${c.chapter}`}>{bibleBooks[c.book].names[language]} {c.chapter}</option>)}
+            </select>
+            <VersionSelect value={text.id} versions={versions} onChange={onVersion} label={r.version} />
+          </div>}
+          layoutKey={`${settings.size}-${settings.lines}`}
+          onPage={(verse) => {
+            setShared(null);
+            savePosition(day.date, { read: verse }, planId);
+          }}
+          onSwipe={swipe}
+          r={r}
+        >
+          {chapters.map((c, segmentIndex) => {
+            const chapterId = `${c.book}-${c.chapter}`;
+            const lastSegment = chapters.findLastIndex(part => part.book === c.book && part.chapter === c.chapter) === segmentIndex;
+            const firstSegment = chapters.findIndex(part => part.book === c.book && part.chapter === c.chapter) === segmentIndex;
+            const finished = isChapterDone(new Set(isRead ? [day.date] : []), done, day.date, c);
+            return (
+              <section key={`${chapterId}-${segmentIndex}`} style={{ fontSize: settings.size, lineHeight: settings.lines }} className="mb-5">
+                <h3 id={firstSegment ? `v-${chapterId}` : undefined} className="sr-only">{bibleBooks[c.book].names[language]} {c.chapter}</h3>
+                <span aria-hidden="true" data-testid="chapter-drop-cap" className="float-left font-display font-bold text-[3.4em] leading-[0.9] text-[var(--num)] mt-1 mr-2.5">{c.chapter}</span>
+                {c.verses.map(([n, verse]) => {
+                  const id = `${chapterId}-${n}`;
+                  const select = () => setShared(shared === id ? null : id);
+                  return (
+                    <span
+                      key={n}
+                      id={`v-${id}`}
+                      data-verse={id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={shared === id}
+                      onClick={select}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          select();
+                        }
+                      }}
+                      className={`block py-0.5 rounded cursor-pointer ${current === id || shared === id ? 'bg-[var(--mark)]' : ''}`}
+                    >
+                      <sup className="text-[0.62em] font-bold text-[var(--num)] mr-1">{n}</sup>
+                      {verse}
+                    </span>
+                  );
+                })}
+                {lastSegment && <button
+                  type="button"
+                  aria-pressed={finished}
+                  onClick={() => onToggleChapter({ book: c.book, chapter: c.chapter })}
+                  className={`mt-3 w-full h-11 break-inside-avoid rounded-xl border text-sm font-bold ${finished ? 'bg-give-tint text-give border-transparent' : 'border-[var(--edge)]'}`}
+                >
+                  {finished ? r.chapterDone : r.markChapter}
+                </button>}
+              </section>
+            );
+          })}
+          <div className="break-inside-avoid flex flex-col gap-2 pb-1">
+            <button
+              type="button"
+              aria-pressed={isRead}
+              onClick={() => onToggle(day.date)}
+              className={`h-12 rounded-xl font-bold text-base ${isRead ? 'bg-give-tint text-give' : 'bg-accent text-white'}`}
+            >
+              {isRead ? r.unmark : r.markRead}
+            </button>
+            <p className="text-xs opacity-70">
+              {text.credit || [text.title, copyright, 'YouVersion'].filter(Boolean).join('. ')}{' '}
+              {text.license && (
+                <a href={text.license} target="_blank" rel="noopener noreferrer" className="underline">
+                  CC BY 3.0 BR
+                </a>
+              )}
+            </p>
+          </div>
+        </BiblePages>
+      )}
+
+      </div>
+
+      {mode === 'listen' && (
+        <footer data-testid="narration-credits" className="mt-auto pt-8 w-full text-center text-xs leading-relaxed text-muted break-words">
+          <div className="border-t border-line pt-4 flex flex-col gap-2">
+            {recorded ? <>
+              <p className="font-semibold">{r.narrationNote} {narration.title}.</p>
+              <p>{narration.credit}</p>
+            </> : <p>{r.voiceNote}</p>}
+          </div>
+        </footer>
+      )}
+
+      {sharedVerse && mode === 'read' && (
+        <div className="fixed bottom-3 inset-x-3 z-30 max-w-[460px] mx-auto rounded-2xl bg-white text-ink border border-line shadow-lg p-3 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><h3 className="font-display font-bold text-lg">{sharedVerse.reference}</h3><p className="text-xs text-muted truncate">{text.name}</p></div>
+            <button type="button" aria-label={r.close} className="w-11 h-11 rounded-xl text-xl font-bold text-muted hover:bg-soft" onClick={() => setShared(null)}>×</button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {canListen && (
+              <button type="button" className="min-h-11 flex-1 rounded-xl bg-white border border-line text-accent px-3 py-2 font-bold text-sm hover:border-muted"
+                onClick={() => { speech.playFrom(spoken.findIndex((x) => x.id === shared)); switchMode('listen'); }}>
+                {r.listenHere}
+              </button>
+            )}
+            <a href={whatsappUrl(sharedVerse.text, sharedVerse.reference, text.name)} target="_blank" rel="noopener noreferrer" aria-label={r.share} className="min-h-11 flex-1 rounded-xl bg-accent hover:bg-accent-dark text-white px-3 py-2 flex items-center justify-center font-bold text-sm">WhatsApp</a>
+          </div>
+        </div>
+      )}
+
+      {settingsOpen && mode === 'read' && <TextSettings settings={settings} onChange={change} onClose={() => setSettingsOpen(false)} r={r} />}
+    </main>
+  );
+};
+
+export default Reader;

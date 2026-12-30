@@ -1,0 +1,16 @@
+# Production deployment
+
+Both domains share the existing `church-calendar` Docker service (port 80) and Cloudflare Tunnel network (`whatsapp-bots_whatsapp-net`). The app chooses the appropriate area by hostname; the tabs retain their shared design while navigating across domains.
+
+| Hostname | Tunnel service | Default page |
+| --- | --- | --- |
+| calendar.sdarmorangevale.com | http://church-calendar:80 | Agenda |
+| bible.sdarmorangevale.com | http://church-calendar:80 | Bible reading |
+
+In the Cloudflare One dashboard, locate the existing tunnel that serves the calendar and add the second published application route (`bible.sdarmorangevale.com`, HTTP, `church-calendar:80`). Do not alter the existing calendar route. The route and its DNS record must be present before the new hostname works. For a locally managed tunnel use the equivalent ingress rule and DNS route, above the fallback rule.
+
+The existing GitHub Actions workflows deploy on pushes to `main`: VPS Docker serves at the domain root and GitHub Pages serves at its repository subpath. Localhost/GitHub Pages retain hash-based navigation. No second container or repository is necessary.
+
+Check the actual YouVersion configuration for the new origin; Vite reads `VITE_YOUVERSION_APP_KEY` at build time. Keep credentials out of source control, and configure the allowed site origins if applicable. Audio can fall back to device voices when the recorded narration is unavailable.
+
+Reading progress is stored only in each browser origin. New production progress will be stored on bible.sdarmorangevale.com; old data in localhost or another subdomain is not automatically transferred. No data is deleted by the domain change.

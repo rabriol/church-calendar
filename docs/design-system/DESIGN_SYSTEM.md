@@ -1,0 +1,33 @@
+# NCC Design System
+
+Status: authoritative visual baseline for Agenda and Leitura. Extracted from the current implementation, not the older unmerged March 2026 design proposal. The existing Agenda appearance is protected; Reading follows its approved adaptation.
+
+## Tokens
+
+Source of truth: `tailwind.config.js` and font loading in `index.html`. Use semantic classes rather than hardcoding colors.
+
+| Token | Value | Use |
+|---|---|---|
+| `ground` | #F7F6F3 | Page background |
+| `ink` | #1A1A1A | Main text, selected filters |
+| `muted` | #5F5E5A | Secondary text |
+| `line` | #E6E3DD | Card/control borders |
+| `soft` | #EFEDE8 | Neutral status/counts |
+| `accent` | #2B4C7E | Primary actions, tabs, highlight |
+| `accent-dark` | #1B3357 | Button hover |
+| `accent-tint` | #E4E9F2 | Selected row, detail header |
+| `give` | #1E7A4C | Completed/progress |
+| `give-tint` | #E3F1E8 | Progress track |
+| Warning | #FDF1CC / #6B5310 | Attention/overdue (existing pair) |
+
+**Typography:** Bricolage Grotesque (`font-display`) for headings and headline numbers; Figtree (`font-sans`) for everything else. Normal body 15px, leading 1.45; metadata 12–13px. Page heading 26px bold. Detail title 28px mobile / 32px desktop. Highlight title 20px bold. Reading current-reading title uses the same full biblical reference as Agenda detail: Bricolage Grotesque, 700, 28px mobile / 32px desktop, ink on the light-blue `accent-tint` header, inside a white card with a line border.
+
+**Geometry:** 1280px max page width; 16px mobile/28px desktop horizontal margin; 16px top gap; 24px desktop column gap. Cards 16–20px radii, no decorative shadows; buttons 12px radius, 44px minimum height; filters pill shaped. Use 16px card padding, 20px detail panel padding. Use existing line icons (`agenda/Icons.jsx`).
+
+**Responsive:** 1024px desktop breakpoint. Agenda retains the two-column list and details up to 560px; Reading is a centered personal dashboard (1000px max), with calendar and chapters in two columns on desktop and a single column on mobile. Keep main tab navigation and languages in the shared header. Status must have text, not just color.
+
+**Immersive reading and listening:** the reader uses the theme palettes from `src/utils/textSettings.js` for paper, text, chapter numbers and verse highlights; the surrounding chrome uses NCC tokens. Its header uses Bricolage Grotesque bold (24px mobile / 28px desktop) and the large chapter number stays at 3.4em relative to reading text. The audio player retains a square accent cover with a translucent chapter number, round accent playback control and the same font family. These modes share visual identity, not dashboard geometry. See the approved patterns.
+
+## Visual references
+
+Canonical live source: `src/components/agenda/AgendaPage.jsx`, `NextEventCard.jsx`, `DayGroup.jsx`, `EventRow.jsx`, `EventDetail.jsx`, `DonationCard.jsx`, `LocationFilter.jsx`, `MonthPicker.jsx`, `src/components/AppHeader.jsx`. See `PATTERNS.md` for the approved Reading adaptation. Capture approved desktop/mobile screenshots during browser visual review; do not treat a random screenshot or old spec as a newer design decision.

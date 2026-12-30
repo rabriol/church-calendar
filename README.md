@@ -25,3 +25,10 @@ npm run build
 - [Auto translation](AUTO_TRANSLATION_GUIDE.md)
 - [Fundraiser setup](FUNDRAISER_SETUP_GUIDE.md)
 - [Registration events](REGISTRATION_EVENTS_GUIDE.md)
+
+## Production domains
+
+- Agenda: https://calendar.sdarmorangevale.com/
+- Bible reading: https://bible.sdarmorangevale.com/
+
+Both domains use the same VPS Docker service. See [deployment configuration](docs/deployment.md) for the required Cloudflare Tunnel route.

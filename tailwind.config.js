@@ -6,6 +6,13 @@ export default {
   ],
   theme: {
     extend: {
+      keyframes: {
+        'from-right': { from: { opacity: '0', transform: 'translateX(40px)' }, to: { opacity: '1', transform: 'none' } },
+        'from-left': { from: { opacity: '0', transform: 'translateX(-40px)' }, to: { opacity: '1', transform: 'none' } },
+        'verse-out': { from: { opacity: '1', transform: 'none' }, to: { opacity: '0', transform: 'translateY(-12px)' } },
+        'verse-in': { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'none' } },
+      },
+      animation: { 'from-right': 'from-right 300ms ease-out', 'from-left': 'from-left 300ms ease-out', 'verse-out': 'verse-out 800ms linear forwards', 'verse-in': 'verse-in 900ms linear 700ms both' },
       fontFamily: {
         sans: ['Figtree', 'system-ui', 'sans-serif'],
         display: ['"Bricolage Grotesque"', 'Figtree', 'system-ui', 'sans-serif'],

@@ -1,7 +1,7 @@
 export const translations = {
   en: {
     // Header
-    title: 'NCC Events',
+    title: 'NCC',
     selectChurch: 'Select Church',
 
     // Navigation
@@ -92,7 +92,7 @@ export const translations = {
 
   pt: {
     // Header
-    title: 'Eventos do NCC',
+    title: 'NCC',
     selectChurch: 'Selecionar Igreja',
 
     // Navigation
@@ -183,7 +183,7 @@ export const translations = {
 
   es: {
     // Header
-    title: 'Eventos del NCC',
+    title: 'NCC',
     selectChurch: 'Seleccionar Iglesia',
 
     // Navigation
@@ -274,7 +274,7 @@ export const translations = {
 
   ro: {
     // Header
-    title: 'Evenimentele NCC',
+    title: 'NCC',
     selectChurch: 'Selectează Biserica',
 
     // Navigation

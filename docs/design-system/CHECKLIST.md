@@ -1,0 +1,26 @@
+# UI acceptance checklist
+
+- [ ] Agenda and Leitura remain separate tabs and old hashes work.
+- [ ] Shared header shows the existing NCC logo and “NCC” in all languages; language controls share the month/reading-heading row without horizontal overflow.
+- [ ] Compare Agenda before/after on desktop and 390px mobile; no unintended changes.
+- [ ] Compare Reading with canonical Agenda: colors, font, radii, spacing and panels. Reading must keep its approved personal dashboard, not the Agenda list format.
+- [ ] Public release: confirm permission to distribute the 2009 Thematic and Chronological schedules before enabling it in a public deployment.
+- [ ] Switching annual plans changes the dashboard, calendar, reader and audio passages consistently; each plan has independent saved progress and position; existing Traditional progress and deep links are preserved.
+- [ ] Current-reading title: full passage reference, Bricolage Grotesque weight 700, 28px mobile/32px desktop inside the inset light-blue `accent-tint` header (date, reference and duration only). The outer card, progress section and action area stay white with the outer line border. Read/Continue and Listen must be inside the same card below the progress meter.
+- [ ] The desktop calendar and chapter cards have aligned top/bottom edges and titles; mobile cards stack at natural height.
+- [ ] Reader preserves the large blue chapter drop cap, theme-aware single paper surface, one column on phones and two open-book columns at 640px and above; pagination and resume still work.
+- [ ] Reader opens the selected day’s chapters and resumes the correct chapter; previous/next day navigation stays within the plan, preserves progress and does not mark chapters read. Chapter picker jumps within that day.
+- [ ] Player retains square blue chapter cover, oversized translucent numeral, central round play/pause, ±10s, speed, timeline and synchronized verse; no automatic playback. The day-completion action sits immediately below the current reference, before the timeline.
+- [ ] Narration credit is in a separate bottom-of-page footer, readable and complete, separated from player controls and transcript, with no fixed overlay.
+- [ ] Audio transcript shows adjacent verses above/below the current verse when space allows, scrolls continuously on changes, follows long verses, respects reduced motion and does not mix translations.
+- [ ] Text settings and verse actions use NCC styling, preserve all actions and settings, and close with their explicit controls; Escape closes settings without turning the page.
+- [ ] All four languages work, text wraps, narrow mobile has no horizontal page overflow.
+- [ ] Pending days section remains visible when empty or before the plan begins; the count and queue include only past incomplete days, and selecting the count scrolls to the queue.
+- [ ] Test before plan start, current day, overdue, partially read, completed, future, all complete.
+- [ ] Check resume across months, chapter and day toggles, persisted progress, direct reader and audio links, back navigation and date selection.
+- [ ] Check keyboard navigation, focus, 44px controls, status text and progress accessibility.
+- [ ] Run `npm test` and `npm run build`.
+- [ ] Record approved screenshots under `references/` and compare on later UI changes (visual regression baseline; browser-preview CI artifacts are available after a successful workflow run).
+- [ ] Annual PDF: download the selected plan in each language, verify all dates and references, every page's NCC letterhead and source credit, no clipping, correct filename, and no personal progress. Unit tests and build pass; browser/download and visual checks remain unverified locally because the sandbox disallows listening on localhost.
+- [ ] Verify split chapter boundaries in reader, recorded player and PDF; ensure date-specific progress and rest day state. Automated unit coverage available; browser/live recorded audio validation pending.
+- [ ] Production: confirm both HTTPS hostnames and Cloudflare Tunnel routes; direct root loads correct section, cross-host links and legacy hashes work, and reading progress stays in the Bible origin.
