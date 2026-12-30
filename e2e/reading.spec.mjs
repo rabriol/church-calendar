@@ -489,6 +489,9 @@ test('reader uses viewport height with compact pagination on tablet and phone', 
     expect(previous.height).toBeGreaterThanOrEqual(44);
     expect(next.height).toBeGreaterThanOrEqual(44);
     expect(next.y + next.height).toBeLessThanOrEqual(height);
+    const footer = await page.locator('[data-testid="app-footer"]:visible').boundingBox();
+    const paperBounds = await paper.boundingBox();
+    expect(footer.y - paperBounds.y - paperBounds.height).toBeCloseTo(width < 1024 ? 24 : 32, 0);
     await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveValue('0-21');
     await page.screenshot({path:info.outputPath(`reader-height-${width}x${height}.png`),animations:'disabled'});
   }

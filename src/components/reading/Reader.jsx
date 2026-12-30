@@ -184,7 +184,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   return (
     <main
       style={THEMES[settings.theme]}
-      className={`${mode === 'read' ? 'max-w-[1280px] px-2 sm:px-3 lg:px-7 pt-2 pb-1 gap-2 lg:pt-3 lg:gap-3' : 'max-w-[720px] px-4 lg:px-7 flex-1 pt-3 pb-6 gap-3'} w-full mx-auto flex flex-col overflow-x-clip`}
+      className={`${mode === 'read' ? 'max-w-[1280px] px-2 sm:px-3 lg:px-7 pt-2 pb-6 gap-2 lg:pt-3 lg:pb-8 lg:gap-3' : 'max-w-[720px] px-4 lg:px-7 flex-1 pt-3 pb-6 gap-3'} w-full mx-auto flex flex-col overflow-x-clip`}
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <a href={planDashboardHref(planId)} aria-label={r.back} className="justify-self-start min-w-11 h-11 pr-2 flex items-center gap-0.5 font-semibold text-muted">
