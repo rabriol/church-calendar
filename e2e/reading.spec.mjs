@@ -446,3 +446,24 @@ test('Agenda supports multiple locations with shareable URLs and browser history
   expect(new URL(page.url()).searchParams.has('locations')).toBe(false);
   expect(new URL(page.url()).searchParams.get('lang')).toBe('pt');
 });
+
+test('reader maximizes text width on phone, tablet and desktop without overflow', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'all viewport sizes are covered in one resize test');
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/0-21');
+  const paper = page.getByTestId('bible-pages');
+  const flow = page.getByTestId('bible-page-flow');
+  await expect(paper).toBeVisible();
+  await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveValue('0-21');
+  for (const [width, height, minPaper, minText, columns] of [[1440,900,1220,1150,'2'],[768,1024,740,695,'2'],[390,844,370,345,'1']]) {
+    await page.setViewportSize({width,height});
+    await expect(flow).toHaveCSS('column-count',columns);
+    await expect.poll(async () => (await paper.boundingBox())?.width || 0).toBeGreaterThanOrEqual(minPaper);
+    await expect.poll(async () => (await flow.boundingBox())?.width || 0).toBeGreaterThanOrEqual(minText);
+    expect(await page.evaluate(()=> document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveValue('0-21');
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
+  await expect(page.getByTestId('audio-cover')).toBeVisible();
+  expect((await page.getByTestId('audio-cover').boundingBox()).width).toBeLessThanOrEqual(460);
+});

@@ -103,7 +103,7 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
         const step = onSwipe.end(event);
         if (step) turn(step);
       }}
-      className="flex flex-col rounded-2xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--text)] px-4 sm:px-7 lg:px-10"
+      className="flex flex-col rounded-2xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--text)] px-3 sm:px-5 lg:px-8"
     >
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--edge)] pt-4 pb-3 mb-4 flex-none">
         <div className="flex-1 min-w-[140px]">
