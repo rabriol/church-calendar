@@ -493,3 +493,70 @@ test('reader uses viewport height with compact pagination on tablet and phone', 
     await page.screenshot({path:info.outputPath(`reader-height-${width}x${height}.png`),animations:'disabled'});
   }
 });
+
+test('vertical reader scrolling and mobile browser toolbar changes never turn or reflow a page', async ({page}, info) => {
+  await page.setViewportSize(info.project.name === 'mobile' ? {width:390,height:844} : {width:768,height:1024});
+  await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05');
+  const paper = page.getByTestId('bible-pages');
+  const flow = page.getByTestId('bible-page-flow');
+  await expect(paper).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await paper.getByRole('button',{name:'Próxima página'}).click();
+  const pageNumber = paper.locator('[aria-live="polite"]');
+  await expect(pageNumber).toHaveText(/^Página 2 de /);
+  const snapshot = () => page.evaluate(() => {
+    const book = document.querySelector('[data-testid="bible-pages"]');
+    const text = document.querySelector('[data-testid="bible-page-flow"]');
+    return {
+      paperHeight:book.offsetHeight,
+      flowHeight:text.clientHeight,
+      flowWidth:text.clientWidth,
+      transform:text.style.transform,
+      font:getComputedStyle(text.querySelector('[data-verse]')).fontSize,
+      page:book.querySelector('[aria-live="polite"]').textContent,
+      progress:localStorage.getItem('leitura2027.position'),
+    };
+  });
+  const before = await snapshot();
+  // Emulate the address bar moving while the large CSS viewport stays unchanged.
+  await page.evaluate(() => {
+    const book = document.querySelector('[data-testid="bible-pages"]');
+    const realHeight = window.innerHeight;
+    const realVisualHeight = window.visualViewport.height;
+    window.readerTestGesture = (endX,endY,cancel=false,multi=false) => {
+      const touch = (x,y,id=1) => new Touch({identifier:id,target:book,clientX:x,clientY:y});
+      const start = touch(250,300);
+      const end = touch(endX,endY);
+      const touches = multi ? [start,touch(260,320,2)] : [start];
+      book.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches,changedTouches:touches}));
+      if (cancel) book.dispatchEvent(new TouchEvent('touchcancel',{bubbles:true,touches:[],changedTouches:[end]}));
+      book.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[end]}));
+    };
+    window.readerTestToolbar = delta => {
+      Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>realHeight+delta});
+      Object.defineProperty(window.visualViewport,'height',{configurable:true,get:()=>realVisualHeight+delta});
+      window.dispatchEvent(new Event('resize'));
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    };
+  });
+  for (const delta of [-90,0,-65,0]) {
+    await page.evaluate(delta => {
+      window.readerTestToolbar(delta);
+      window.readerTestGesture(225,delta ? 80 : 530);
+      window.scrollTo(0,delta ? 100 : 0);
+    },delta);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await snapshot()).toEqual(before);
+  }
+  // Canceled horizontal motion and multi-touch must not be interpreted as page turns.
+  await page.evaluate(() => {
+    window.readerTestGesture(100,300,true);
+    window.readerTestGesture(100,300,false,true);
+  });
+  expect(await snapshot()).toEqual(before);
+  // A deliberate horizontal swipe still changes the page, followed by the normal button.
+  await page.evaluate(() => window.readerTestGesture(100,300));
+  await expect(pageNumber).toHaveText(/^Página 3 de /);
+  await paper.getByRole('button',{name:'Página anterior'}).click();
+  await expect(pageNumber).toHaveText(/^Página 2 de /);
+});

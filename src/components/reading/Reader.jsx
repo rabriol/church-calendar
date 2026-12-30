@@ -155,10 +155,12 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   // A sideways swipe turns the page while reading, and leaves the player while listening
   const swipe = {
     start: (event) => {
-      swipeFrom.current = [event.touches[0].clientX, event.touches[0].clientY];
+      swipeFrom.current = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null;
     },
+    cancel: () => { swipeFrom.current = null; },
     end: (event) => {
       if (!swipeFrom.current) return 0;
+      if (event.touches.length || event.changedTouches.length !== 1) { swipeFrom.current = null; return 0; }
       const dx = event.changedTouches[0].clientX - swipeFrom.current[0];
       const dy = event.changedTouches[0].clientY - swipeFrom.current[1];
       swipeFrom.current = null;

@@ -15,7 +15,7 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
   // The verse the page is anchored to, so a new letter size or screen keeps the person's place
   const anchor = useRef(null);
   const [view, setView] = useState({ page: 0, total: 1, chapter: initialChapter });
-  const [height, setHeight] = useState(520);
+  const [top, setTop] = useState(null);
 
   const measure = () => {
     const el = flow.current;
@@ -59,17 +59,17 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
     turn,
   }));
 
-  // The book takes the rest of the screen under the header and toolbar
+  // Use the stable large viewport, not visualViewport/innerHeight: mobile browser
+  // controls expand and collapse during vertical scrolling, which must not repaginate.
   useLayoutEffect(() => {
+    let active = true;
     const fit = () => {
       const el = frame.current;
       if (!el.offsetParent) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      // The browser chrome can change the visible height on phones and tablets.
-      // Ignore zoom-induced changes so pinching does not repaginate the book.
-      const viewport = window.visualViewport;
-      const available = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
-      setHeight(Math.max(360, Math.floor(available - top - 4)));
+      // Normal document position, independent of scrolling and visual viewport offsets.
+      let y = 0;
+      for (let node = el; node; node = node.offsetParent) y += node.offsetTop;
+      setTop(y);
     };
     fit();
     const observer = new ResizeObserver(() => {
@@ -77,17 +77,21 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
       layout();
     });
     observer.observe(frame.current);
+    observer.observe(flow.current);
+    const reader = frame.current.closest('main');
+    if (reader) observer.observe(reader);
     window.addEventListener('resize', fit);
-    window.visualViewport?.addEventListener('resize', fit);
-    document.fonts?.ready.then(() => { if (flow.current) { fit(); layout(); } });
+    document.fonts?.ready.then(() => {
+      if (active && flow.current) { fit(); layout(); }
+    });
     return () => {
+      active = false;
       observer.disconnect();
       window.removeEventListener('resize', fit);
-      window.visualViewport?.removeEventListener('resize', fit);
     };
   }, [layout]);
 
-  useLayoutEffect(layout, [layout, layoutKey, height]);
+  useLayoutEffect(layout, [layout, layoutKey, top]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -103,13 +107,16 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
     <div
       ref={frame}
       data-testid="bible-pages"
-      style={{ height }}
+      style={{
+        height: top === null ? 520 : `max(360px, calc(${CSS.supports('height', '100lvh') ? '100lvh' : '100vh'} - ${top + 4}px))`,
+      }}
       onTouchStart={(event) => onSwipe.start(event)}
+      onTouchCancel={onSwipe.cancel}
       onTouchEnd={(event) => {
         const step = onSwipe.end(event);
         if (step) turn(step);
       }}
-      className="flex flex-col rounded-2xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--text)] px-3 sm:px-5 lg:px-8"
+      className="flex flex-col rounded-2xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--text)] [touch-action:pan-y_pinch-zoom] [-webkit-text-size-adjust:100%] [text-size-adjust:100%] px-3 sm:px-5 lg:px-8"
     >
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--edge)] pt-2 pb-2 mb-2 lg:pt-3 lg:pb-2 lg:mb-3 flex-none">
         <div className="flex-1 min-w-[140px]">
