@@ -7,7 +7,9 @@ test('location selections are independent and All clears or replaces the selecti
   assert.deepEqual(toggleLocation(['orangevale'], 'ncc'), ['orangevale','ncc']);
   assert.deepEqual(toggleLocation(['orangevale','ncc'], 'orangevale'), ['ncc']);
   assert.deepEqual(toggleLocation(['ncc'], 'ncc'), []);
-  assert.deepEqual(toggleLocation(['orangevale','ncc'], 'lakeside'), []);
+  assert.deepEqual(toggleLocation(['orangevale','ncc'], 'lakeside'), ['orangevale','ncc','lakeside']);
+  assert.deepEqual(toggleLocation(['orangevale','ncc','lakeside'], 'ncc'), ['orangevale','lakeside']);
+  assert.deepEqual(toggleLocation(['orangevale','ncc','lakeside'], 'all'), []);
   assert.deepEqual(toggleLocation(['orangevale','ncc'], 'all'), []);
   assert.equal(matchesLocation(['orangevale','ncc'], 'ncc'), true);
   assert.equal(matchesLocation(['orangevale','ncc'], 'lakeside'), false);
@@ -19,7 +21,7 @@ test('the shared URL restores valid locations and ignores unknown, repeated and 
   assert.deepEqual(readLocations('?locations=NCC&locations=orangevale'), ['orangevale','ncc']);
   assert.deepEqual(readLocations('?locations=unknown'), []);
   assert.deepEqual(readLocations(''), []);
-  assert.deepEqual(normalizeLocations(['lakeside','ncc','orangevale']), []);
+  assert.deepEqual(normalizeLocations(['lakeside','ncc','orangevale']), ['orangevale','ncc','lakeside']);
 });
 
 test('changing filters retains language, date query and event deep link unless explicitly closed', () => {
@@ -32,4 +34,13 @@ test('changing filters retains language, date query and event deep link unless e
   const cleared = new URL(locationFilterUrl(selected,[],'#agenda'));
   assert.equal(cleared.searchParams.has('locations'),false);
   assert.equal(cleared.hash,'#agenda');
+});
+
+test('all three explicit locations are preserved when a URL is shared or reopened', () => {
+  const base = new URL('https://calendar.sdarmorangevale.com/?lang=pt');
+  const selection = ['orangevale','ncc','lakeside'];
+  const url = new URL(locationFilterUrl(base, selection));
+  assert.equal(url.searchParams.get('locations'), selection.join(','));
+  assert.deepEqual(readLocations(url.search), selection);
+  assert.deepEqual(toggleLocation(readLocations(url.search),'lakeside'), ['orangevale','ncc']);
 });

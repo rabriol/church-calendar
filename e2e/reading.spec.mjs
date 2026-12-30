@@ -426,6 +426,14 @@ test('Agenda supports multiple locations with shareable URLs and browser history
   await page.reload();
   await expect(orangevale).toHaveAttribute('aria-pressed','true');
   await expect(ncc).toHaveAttribute('aria-pressed','true');
+  await lakeside.click();
+  await expect(orangevale).toHaveAttribute('aria-pressed','true');
+  await expect(ncc).toHaveAttribute('aria-pressed','true');
+  await expect(lakeside).toHaveAttribute('aria-pressed','true');
+  await expect(all).toHaveAttribute('aria-pressed','false');
+  expect(new URL(page.url()).searchParams.get('locations')).toBe('orangevale,ncc,lakeside');
+  await page.reload();
+  await expect(lakeside).toHaveAttribute('aria-pressed','true');
   await orangevale.click();
   await expect(orangevale).toHaveAttribute('aria-pressed','false');
   await page.goBack();

@@ -3,10 +3,10 @@ import { SITES } from '../data/sites.js';
 export const LOCATION_QUERY = 'locations';
 const IDS = SITES.map(site => site.id);
 
-// No explicit sites means all. Canonical order makes shared links stable.
+// No explicit sites means all. Selecting every named site explicitly remains
+// distinct from the All control, and canonical order makes shared links stable.
 export function normalizeLocations(values) {
-  const selected = IDS.filter(id => values.includes(id));
-  return selected.length === IDS.length ? [] : selected;
+  return IDS.filter(id => values.includes(id));
 }
 
 export function readLocations(search) {
