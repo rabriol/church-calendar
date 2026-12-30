@@ -467,3 +467,29 @@ test('reader maximizes text width on phone, tablet and desktop without overflow'
   await expect(page.getByTestId('audio-cover')).toBeVisible();
   expect((await page.getByTestId('audio-cover').boundingBox()).width).toBeLessThanOrEqual(460);
 });
+
+test('reader uses viewport height with compact pagination on tablet and phone', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'all viewport sizes are covered in one resize test');
+  await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/0-21');
+  const paper = page.getByTestId('bible-pages');
+  const flow = page.getByTestId('bible-page-flow');
+  await expect(paper).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width,height] of [[768,1024],[390,844],[390,750],[390,844],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(async () => {
+      const bounds = await paper.boundingBox();
+      return Math.abs(height - bounds.y - bounds.height - 4);
+    }).toBeLessThanOrEqual(2);
+    const bounds = await flow.boundingBox();
+    expect(height - bounds.y - bounds.height).toBeLessThanOrEqual(width < 1024 ? 62 : 74);
+    expect(bounds.height).toBeGreaterThan(250);
+    const previous = await paper.getByRole('button',{name:'Página anterior'}).boundingBox();
+    const next = await paper.getByRole('button',{name:'Próxima página'}).boundingBox();
+    expect(previous.height).toBeGreaterThanOrEqual(44);
+    expect(next.height).toBeGreaterThanOrEqual(44);
+    expect(next.y + next.height).toBeLessThanOrEqual(height);
+    await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveValue('0-21');
+    await page.screenshot({path:info.outputPath(`reader-height-${width}x${height}.png`),animations:'disabled'});
+  }
+});

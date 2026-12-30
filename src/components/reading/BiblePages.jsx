@@ -65,7 +65,11 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
       const el = frame.current;
       if (!el.offsetParent) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      setHeight(Math.max(360, window.innerHeight - top - 12));
+      // The browser chrome can change the visible height on phones and tablets.
+      // Ignore zoom-induced changes so pinching does not repaginate the book.
+      const viewport = window.visualViewport;
+      const available = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
+      setHeight(Math.max(360, Math.floor(available - top - 4)));
     };
     fit();
     const observer = new ResizeObserver(() => {
@@ -74,10 +78,12 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
     });
     observer.observe(frame.current);
     window.addEventListener('resize', fit);
-    document.fonts?.ready.then(() => { if (flow.current) layout(); });
+    window.visualViewport?.addEventListener('resize', fit);
+    document.fonts?.ready.then(() => { if (flow.current) { fit(); layout(); } });
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
     };
   }, [layout]);
 
@@ -105,7 +111,7 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
       }}
       className="flex flex-col rounded-2xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--text)] px-3 sm:px-5 lg:px-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--edge)] pt-4 pb-3 mb-4 flex-none">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--edge)] pt-2 pb-2 mb-2 lg:pt-3 lg:pb-2 lg:mb-3 flex-none">
         <div className="flex-1 min-w-[140px]">
           <h2 className="font-display text-[24px] lg:text-[28px] font-bold leading-tight break-words">{head}</h2>
         </div>
@@ -121,7 +127,7 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
           {children}
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-[var(--edge)] py-3 mt-2 flex-none text-sm">
+      <div className="flex items-center justify-between border-t border-[var(--edge)] py-1 mt-1 lg:py-2 lg:mt-1 flex-none text-sm">
         <button type="button" aria-label={r.prevPage} disabled={view.page === 0} onClick={() => turn(-1)} className={arrow}>
           <ChevronLeft />
         </button>
