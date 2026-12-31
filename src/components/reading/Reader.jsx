@@ -58,7 +58,6 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const [settings, setSettings] = useState(loadSettings);
   const { layout, dimensions } = useReaderLayout(settings.mode);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [readerControlsOpen, setReaderControlsOpen] = useState(false);
   const pages = useRef(null);
   const previousLayout = useRef(layout);
   const [shared, setShared] = useState(null);
@@ -184,7 +183,6 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     setMode(next);
     setShared(null);
     setSettingsOpen(false);
-    setReaderControlsOpen(false);
     if (next === 'listen') setWasListening(true);
     else pendingPlay.current = null;
     window.scrollTo(0, 0);
@@ -207,8 +205,6 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   // A chapter's spoken title is not a verse: show the verse that follows it
   const onTitle = playingItem?.id.split('-').length === 2;
   const verseItem = onTitle ? spoken[(speech.index ?? 0) + 1] : playingItem;
-  const [anchorBook, anchorChapter, anchorVerse] = (visibleAnchor || `${firstChapter.book}-${firstChapter.chapter}`).split('-').map(Number);
-  const reference = `${bibleBooks[anchorBook].names[language]} ${anchorChapter}${anchorVerse ? `:${anchorVerse}` : ''}`;
   const passageVerses = spoken.filter(item => item.id.split('-').length === 3);
   const anchorIndex = passageVerses.findIndex(item => item.id === visibleAnchor || item.id.startsWith(`${visibleAnchor}-`));
   const positionPercent = passageVerses.length > 1 ? Math.round(Math.max(0, anchorIndex) / (passageVerses.length - 1) * 100) : 0;
@@ -240,10 +236,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     setShared(null);
     rememberAnchor(id);
     savePosition(day.date, { read: id }, planId);
-    if (readerControlsOpen) {
-      setReaderControlsOpen(false);
-      requestAnimationFrame(() => pages.current?.goTo(id));
-    } else pages.current?.goTo(id);
+    pages.current?.goTo(id);
   };
 
   const readerTools = chapter => <div className="flex flex-wrap gap-2 max-w-full">
@@ -281,11 +274,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
           </div>
         </div>
         {activeScroll && <>
-          <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r}
-            reference={reference} controlsOpen={readerControlsOpen} onToggleControls={() => setReaderControlsOpen(open => !open)} />
-          {readerControlsOpen && <div className="border-t border-line flex flex-col gap-2 p-2">
-            {readerTools(`${anchorBook}-${anchorChapter}`)}
-          </div>}
+          <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />
           <div role="progressbar" aria-label={r.readingPosition} aria-valuemin={0} aria-valuemax={100} aria-valuenow={positionPercent} className="h-1 bg-[var(--mark)]"><div className="h-full bg-accent" style={{width:`${positionPercent}%`}} /></div>
         </>}
       </div>
