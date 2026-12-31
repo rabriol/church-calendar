@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVersionOptions, orderedLocalVersions } from '../src/utils/versionCatalog.js';
+import { buildVersionOptions, orderedLocalVersions, formatVersionLabel } from '../src/utils/versionCatalog.js';
 import { preferredOnlineIds, externalChapterUrl } from '../src/data/translations.js';
 
 test('prioritizes the requested online editions only from the authorized catalog', () => {
@@ -11,11 +11,23 @@ test('prioritizes the requested online editions only from the authorized catalog
       {id: ids[0], abbreviation: 'First', books: ['GEN']},
     ];
     const options = buildVersionOptions(language, online, [0]);
-    assert.deepEqual(options.slice(0, language === 'en' ? 3 : 2).map(v => v.id), language === 'en' ? ['local-kjv', ...ids] : ids);
-    if (language === 'en') assert.equal(options.filter(v => v.id === 'local-kjv').length, 1);
+    const local = orderedLocalVersions(language)[0];
+    const expected = local ? [local.id, ...ids] : ids;
+    assert.deepEqual(options.slice(0, expected.length).map(v => v.id), expected);
+    if (local) assert.equal(options.filter(v => v.id === local.id).length, 1);
     assert.equal(buildVersionOptions(language, [], [0]).some(v => ids.includes(v.id)), false);
     assert.equal(buildVersionOptions(language, online, [1]).some(v => ids.includes(v.id)), false);
   }
+});
+
+test('version labels expand acronyms even when selected and avoid duplicated names', () => {
+  for (const [language, expected] of [['pt','NBV - Nova Bíblia Viva'],['en','KJV - King James Version'],['es','RVR1909 - Reina-Valera 1909']]) {
+    assert.equal(formatVersionLabel(orderedLocalVersions(language)[0]), expected);
+    assert.equal(formatVersionLabel(buildVersionOptions(language, [], [0])[0]), `${expected} (NCC)`);
+  }
+  assert.equal(formatVersionLabel({id:111,abbreviation:'NIV',title:'NIV'}),'NIV - New International Version');
+  assert.equal(formatVersionLabel({id:'local',abbreviation:'Bíblia Livre',title:'Bíblia Livre (NCC)'}),'Bíblia Livre (NCC)');
+  assert.equal(formatVersionLabel({id:9999,abbreviation:'XYZ',title:'XYZ'}),'XYZ');
 });
 
 test('local alternatives preserve requested priority and legacy IDs without provider access', () => {

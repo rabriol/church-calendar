@@ -1,3 +1,5 @@
+import { formatVersionLabel } from '../../utils/versionCatalog';
+
 // Native select: the phone's own list is the easiest to use
 const VersionSelect = ({ value, versions, onChange, onDiscover, label }) => (
   <select
@@ -6,11 +8,12 @@ const VersionSelect = ({ value, versions, onChange, onDiscover, label }) => (
     onFocus={onDiscover}
     onPointerDown={onDiscover}
     onChange={(event) => onChange(event.target.value)}
-    className="max-w-full sm:max-w-[45%] min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate"
+    title={formatVersionLabel(versions.find(v => String(v.id) === String(value)))}
+    className="max-w-full sm:max-w-[280px] min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate"
   >
     {versions.map((v) => (
       <option key={v.id} value={v.id}>
-        {String(v.id) === String(value) ? v.abbreviation : `${v.abbreviation} · ${v.title}`}
+        {formatVersionLabel(v)}
       </option>
     ))}
   </select>

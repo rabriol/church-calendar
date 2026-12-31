@@ -6,13 +6,13 @@ export const bibleTexts = {
     credit: 'Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles. Licença CC BY 3.0 Brasil. Texto convertido para esta página.',
     license: 'https://creativecommons.org/licenses/by/3.0/br/',
   },
-  en: { dir: 'en', name: 'World English Bible', voice: 'en-US', credit: 'World English Bible. Public domain.' },
-  es: { dir: 'es', name: 'Reina-Valera 1909', voice: 'es-ES', credit: 'Reina-Valera 1909. Dominio público.' },
+  en: { dir: 'en', name: 'World English Bible', abbreviation: 'WEB', voice: 'en-US', credit: 'World English Bible. Public domain.' },
+  es: { dir: 'es', name: 'Reina-Valera 1909', abbreviation: 'RVR1909', voice: 'es-ES', credit: 'Reina-Valera 1909. Dominio público.' },
 };
 
 // Additional verified, redistributable editions. Stable IDs are saved per language.
 export const additionalBibleTexts = {
-  pt: [{ id: 'local-nbv', dir: 'pt-nbv', name: 'Biblica® Open Nova Bíblia Viva™', abbreviation: 'NBV', voice: 'pt-BR',
+  pt: [{ id: 'local-nbv', dir: 'pt-nbv', name: 'Biblica® Open Nova Bíblia Viva™', displayName: 'Nova Bíblia Viva', abbreviation: 'NBV', voice: 'pt-BR',
     credit: 'Biblica® Open Nova Bíblia Viva™. Copyright © 2007, 2010 by Biblica, Inc. CC BY-SA 4.0. Open.Bible, revisão 1 (2025). Convertido de USX para JSON, sem notas e formatação. O trabalho original está disponível gratuitamente em www.biblica.com e open.bible.',
     license: 'https://creativecommons.org/licenses/by-sa/4.0/', licenseName: 'CC BY-SA 4.0',
     source: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007' }],
@@ -29,7 +29,7 @@ export const additionalBibleTexts = {
     source: 'https://ebible.org/bible/details.php?id=spavbl' }],
 };
 export const localTexts = (language) => [
-  ...(bibleTexts[language] ? [{ ...bibleTexts[language], id: 'local', abbreviation: bibleTexts[language].name }] : []),
+  ...(bibleTexts[language] ? [{ ...bibleTexts[language], id: 'local', abbreviation: bibleTexts[language].abbreviation || bibleTexts[language].name }] : []),
   ...(additionalBibleTexts[language] || []),
 ];
 export const localText = (language, id) => localTexts(language).find(v => v.id === id);

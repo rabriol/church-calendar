@@ -17,7 +17,26 @@ const order = (items, ids) => {
 
 export const orderedLocalVersions = language =>
   order(localTexts(language), localPriority[language] || [])
-    .map(({ id, abbreviation, name }) => ({ id, abbreviation, title: name }));
+    .map(({ id, abbreviation, name, displayName }) => ({ id, abbreviation, title: displayName || name }));
+
+const knownOnlineTitles = {
+  129: 'Nova Versão Internacional', 1608: 'Almeida Revista e Atualizada',
+  111: 'New International Version', 59: 'English Standard Version',
+  149: 'Reina-Valera 1960', 128: 'Nueva Versión Internacional',
+  191: 'Biblia Cornilescu', 126: 'Noua Traducere Românească',
+  1: 'King James Version', 3034: 'Berean Standard Bible',
+};
+
+export function formatVersionLabel(version) {
+  const abbreviation = String(version?.abbreviation || '').trim();
+  const title = String(version?.title || '').trim();
+  const same = title.replace(/ \(NCC\)$/, '').toLowerCase() === abbreviation.toLowerCase();
+  const fullName = (!title || same) && /^\d+$/.test(String(version?.id))
+    ? knownOnlineTitles[version.id] || title : title;
+  if (!abbreviation) return fullName;
+  if (!fullName || fullName.replace(/ \(NCC\)$/, '').toLowerCase() === abbreviation.toLowerCase()) return fullName || abbreviation;
+  return `${abbreviation} - ${fullName}`;
+}
 
 // The requested editions are prioritized only if the authorized provider
 // returns them; a public Bible.com ID alone does not imply API access.
@@ -30,8 +49,8 @@ export function buildVersionOptions(language, online, books, selected) {
   const preferred = preferredOnlineIds[language] || [];
   const prioritized = order(available.filter(v => preferred.includes(Number(v.id))), preferred);
   const local = orderedLocalVersions(language).map(v => ({ ...v, title: `${v.title} (NCC)` }));
-  // KJV is the first English option, even after online editions are discovered.
-  const first = language === 'en' ? local.filter(v => v.id === 'local-kjv') : [];
+  // The default local edition remains first even when online options are discovered.
+  const first = local.slice(0, 1);
   const rest = available.filter(v => !preferred.includes(Number(v.id)));
   const seen = new Set();
   return [...first, ...prioritized, ...local, ...rest, ...(selected ? [selected] : [])]

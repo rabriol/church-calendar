@@ -26,7 +26,7 @@ These public Bible.com IDs prioritize only editions returned by the authorized Y
 
 For new readers and online failures, prefer the listed local alternative (existing saved selections are retained). If an online version fails and a local edition exists, visibly identify the substitute without overwriting the saved online preference. Bible.com chapter links use the selected online edition or a preferred edition of the selected language. The existing local Bible Livre and WEB remain available.
 
-English uses KJV as the default for new readers and the first selector option, even when online editions are available. Existing saved choices remain unchanged.
+Portuguese uses NBV, English uses KJV, and Spanish uses Reina-Valera 1909 as the default for new readers and the first selector option, even when online editions are available. Existing saved choices remain unchanged. The selector shows the abbreviation followed by the full version name, separated by a hyphen, including for the currently selected version.
 
 ## Romanian
 

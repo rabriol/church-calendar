@@ -272,7 +272,8 @@ test('reading progress persists locally after reload and is isolated between bro
       return ['127.0.0.1','localhost','fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname) ? route.continue() : route.abort();
     });
     await otherPage.goto(page.url());
-    await expect(otherPage.getByRole('button',{name:'Marcar como lido',exact:true})).toHaveAttribute('aria-pressed','false');
+    await expect(otherPage.getByRole('banner').getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(otherPage.getByRole('button',{name:'Mark as read',exact:true})).toHaveAttribute('aria-pressed','false');
     const stored = await otherPage.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.read') || '[]'));
     expect(stored).not.toContain('2027-01-07');
   } finally {
@@ -584,20 +585,25 @@ test('vertical reader scrolling and mobile browser toolbar changes never turn or
 });
 
 test('reads the requested local editions and remembers the chosen version', async ({page}) => {
+  await page.goto('#leitura');
+  await page.evaluate(() => localStorage.removeItem('leitura2027.version'));
   const editions = [
-    ['pt', 'Versão da Bíblia', 'local-nbv', 'pt-nbv'],
-    ['en', 'Bible version', 'local-kjv', 'en-kjv'],
-    ['en', 'Bible version', 'local-bsb', 'en-bsb'],
-    ['es', 'Versión de la Biblia', 'local-vbl', 'es-vbl'],
-    ['es', 'Versión de la Biblia', 'local', 'es'],
+    ['pt', 'Versão da Bíblia', 'local-nbv', 'pt-nbv', 'NBV - Nova Bíblia Viva'],
+    ['en', 'Bible version', 'local-kjv', 'en-kjv', 'KJV - King James Version'],
+    ['en', 'Bible version', 'local-bsb', 'en-bsb', null],
+    ['es', 'Versión de la Biblia', 'local', 'es', 'RVR1909 - Reina-Valera 1909'],
+    ['es', 'Versión de la Biblia', 'local-vbl', 'es-vbl', null],
+    ['es', 'Versión de la Biblia', 'local', 'es', null],
   ];
-  for (const [lang, label, id, dir] of editions) {
+  for (const [lang, label, id, dir, defaultLabel] of editions) {
     await page.goto(`?lang=${lang}&hoje=2027-01-05#leitura/ler/2027-01-05`);
     const select = page.getByTestId('bible-pages').getByRole('combobox', {name:label});
     await expect(select).toBeVisible();
-    if (id === 'local-kjv') {
-      await expect(select).toHaveValue('local-kjv');
-      await expect(select.locator('option').first()).toHaveAttribute('value', 'local-kjv');
+    if (defaultLabel) {
+      await expect(select).toHaveValue(id);
+      await expect(select.locator('option').first()).toHaveAttribute('value', id);
+      await expect(select.locator('option').first()).toHaveText(`${defaultLabel} (NCC)`);
+      await expect(select).toHaveAttribute('title', `${defaultLabel} (NCC)`);
     }
     if (await select.inputValue() !== id) {
       const response = page.waitForResponse(r => new URL(r.url()).pathname.includes(`/bible/${dir}/`) && r.ok());
@@ -607,6 +613,7 @@ test('reads the requested local editions and remembers the chosen version', asyn
       await select.selectOption(id);
     }
     await expect(select).toHaveValue(id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect.poll(() => page.evaluate(lang => JSON.parse(localStorage.getItem('leitura2027.version'))?.[lang]?.id, lang)).toBe(id);
     await page.reload();
     await expect(select).toHaveValue(id);
