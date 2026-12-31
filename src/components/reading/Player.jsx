@@ -10,8 +10,8 @@ const Pause = ({ size = 18 }) => (
   </svg>
 );
 
-const PlayButton = ({ speech, r, className, size }) => (
-  <button type="button" aria-label={speech.playing ? r.pause : r.listen} onClick={speech.toggle} className={`rounded-full flex items-center justify-center flex-none ${className}`}>
+const PlayButton = ({ speech, r, className, size, disabled }) => (
+  <button type="button" aria-label={speech.playing ? r.pause : r.listen} onClick={speech.toggle} disabled={disabled} className={`rounded-full flex items-center justify-center flex-none disabled:opacity-50 ${className}`}>
     {speech.playing ? <Pause size={size} /> : <Play size={size} />}
   </button>
 );
@@ -29,10 +29,10 @@ const Progress = ({ speech, r, className }) => (
   </div>
 );
 
-const side = 'min-w-11 min-h-11 w-full rounded-full font-bold text-sm text-accent hover:bg-soft';
+const side = 'min-w-11 min-h-11 w-full rounded-full font-bold text-sm text-accent hover:bg-soft disabled:opacity-50';
 
 // The full player: cover, the verse being read, time and controls
-export const ListenView = ({ speech, book, chapter, verseNumber, verses, activeVerseId, position, exact, completionAction, r }) => (
+export const ListenView = ({ speech, book, chapter, verseNumber, verses, activeVerseId, position, exact, chapterOnly, completionAction, disabled, r }) => (
   <div className="flex flex-col items-center gap-4 text-center">
     <div data-testid="audio-cover" className="w-[min(62vw,29vh,260px)] aspect-square rounded-[18px] bg-accent text-white relative overflow-hidden flex flex-col justify-end p-4 text-left [container-type:inline-size]" aria-hidden="true">
       <span className={`absolute top-0 right-2 font-display font-bold leading-none tracking-[-0.07em] opacity-25 ${Number(chapter) >= 100 ? 'text-[56cqw]' : 'text-[76cqw]'}`}>{chapter}</span>
@@ -51,18 +51,20 @@ export const ListenView = ({ speech, book, chapter, verseNumber, verses, activeV
     </div>
     <div className="grid grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1 sm:gap-3 w-full max-w-[360px]">
       <span aria-hidden="true" />
-      <button type="button" aria-label={r.rewind} onClick={() => speech.skip(-10)} className={side}>−10s</button>
-      <PlayButton speech={speech} r={r} size={28} className="w-16 h-16 bg-accent hover:bg-accent-dark text-white" />
-      <button type="button" aria-label={r.forward} onClick={() => speech.skip(10)} className={side}>+10s</button>
+      <button type="button" aria-label={r.rewind} disabled={disabled} onClick={() => speech.skip(-10)} className={side}>−10s</button>
+      <PlayButton speech={speech} disabled={disabled} r={r} size={28} className="w-16 h-16 bg-accent hover:bg-accent-dark text-white" />
+      <button type="button" aria-label={r.forward} disabled={disabled} onClick={() => speech.skip(10)} className={side}>+10s</button>
       <button
         type="button"
         aria-label={`${r.speed}: ${speech.rate}×`}
+        disabled={disabled}
         onClick={() => speech.changeRate(RATES[(RATES.indexOf(speech.rate) + 1) % RATES.length])}
         className={`${side} bg-soft text-ink`}
       >
         {speech.rate}×
       </button>
     </div>
-    <VerseFollow verses={verses} activeId={activeVerseId} position={position} />
+     {chapterOnly ? <p className="text-sm text-muted max-w-[36ch] py-6" role="status">{r.chapterAudioNote}</p> :
+      <VerseFollow verses={verses} activeId={activeVerseId} position={position} />}
   </div>
 );

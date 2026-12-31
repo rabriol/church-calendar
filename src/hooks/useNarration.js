@@ -3,15 +3,20 @@ import { locateTime, verseAt, narrationTrackForItem } from '../utils/recorded';
 import { chaptersOf } from '../utils/progress';
 import { hasYouVersion, loadNarration } from '../utils/youversion';
 import { recordedVerses } from '../utils/verseFollow';
+import { loadPublicNarration, publicAudioAvailable } from '../utils/publicAudio';
 
 // Recorded narration with the same controls as useSpeech. `ids` are the reader's items:
 // "book-chapter" for a chapter's introduction, "book-chapter-verse" for each verse.
-export const useNarration = (language, versionId, day, ids) => {
-  const enabled = hasYouVersion;
-  const [recording, setRecording] = useState(null);
+export const useNarration = (language, versionId, day, ids, requested, requireTimed = false) => {
+  const canUsePublic = !requireTimed && publicAudioAvailable(language, versionId, chaptersOf(day));
+  const enabled = requested && (canUsePublic || hasYouVersion);
+  const requestKey = `${language}:${versionId}:${day.date}:${requireTimed}`;
+  const [result, setResult] = useState(null);
+  const recording = result?.key === requestKey ? result.data : null;
   const tracks = recording?.tracks || null;
   const verses = useMemo(() => recordedVerses(tracks || []), [tracks]);
-  const [failed, setFailed] = useState(false);
+  const [failureKey, setFailureKey] = useState(null);
+  const failed = failureKey === requestKey;
   const [track, setTrack] = useState(0);
   const [time, setTime] = useState(0);
   const [started, setStarted] = useState(false);
@@ -26,16 +31,44 @@ export const useNarration = (language, versionId, day, ids) => {
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
-    loadNarration(language, versionId, chaptersOf(day))
-      .then((data) => !cancelled && setRecording(data))
-      .catch((error) => {
+    setResult(null);
+    setFailureKey(null);
+    setTrack(0);
+    setTime(0);
+    setStarted(false);
+    setPlaying(false);
+    activeClip.current = null;
+    audio.current?.pause();
+    const load = async () => {
+      const chapters = chaptersOf(day);
+      if (canUsePublic) {
+        try {
+          return await loadPublicNarration(language, versionId, chapters, undefined, import.meta.env?.VITE_PUBLIC_BIBLE_AUDIO_BASE || '');
+        } catch (error) {
+          console.warn('Public chapter audio unavailable:', error);
+        }
+      }
+      if (!hasYouVersion) throw new Error('No available recorded narration');
+      // Local IDs are not provider Bible IDs. Match known English editions.
+      const providerId = versionId === 'local-bsb' ? 3034 :
+        versionId === 'local-kjv' ? 1 :
+        versionId === 'local-vbl' ? 3291 :
+        language === 'es' && versionId === 'local' ? 1718 :
+        /^\d+$/.test(String(versionId)) ? Number(versionId) : null;
+      return loadNarration(language, providerId, chapters);
+    };
+    load()
+      .then(data => !cancelled && setResult({ key: requestKey, data }))
+      .catch(error => {
         console.error('Narration unavailable, using the device voice:', error);
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setFailureKey(requestKey);
       });
     return () => {
       cancelled = true;
+      activeClip.current = null;
+      audio.current?.pause();
     };
-  }, [enabled, language, versionId, day]);
+  }, [enabled, language, versionId, day, canUsePublic, requestKey]);
 
   // Leaving the reader silences it
   useEffect(
@@ -65,6 +98,7 @@ export const useNarration = (language, versionId, day, ids) => {
     });
     el.addEventListener('pause', () => !el.ended && setPlaying(false));
     el.addEventListener('playing', () => setPlaying(true));
+    el.addEventListener('error', () => { activeClip.current = null; setPlaying(false); live.current.fail?.(); });
     el.addEventListener('ended', () => { if (activeClip.current) { activeClip.current = null; live.current.next(); } });
     audio.current = el;
     return el;
@@ -96,6 +130,7 @@ export const useNarration = (language, versionId, day, ids) => {
   };
 
   useEffect(() => {
+    live.current.fail = () => setFailureKey(requestKey);
     live.current.next = () => {
       if (track + 1 < (tracks?.length || 0)) go(track + 1, 0, true);
       else {
@@ -121,7 +156,7 @@ export const useNarration = (language, versionId, day, ids) => {
   const said = current && verseAt(current.timings, time * 1000);
   const chapterId = current && `${current.book}-${current.chapter}`;
   const found = said ? ids.indexOf(`${chapterId}-${said.verse}`) : ids.indexOf(chapterId);
-  const verseNumber = said?.verse ?? Number(current?.timings[0]?.passage_id.split('.').pop() || 1);
+  const verseNumber = recording?.chapterOnly ? null : said?.verse ?? Number(current?.timings[0]?.passage_id.split('.').pop() || 1);
   const verse = current?.verses[verseNumber] || '';
 
   const durations = tracks?.map((t) => t.duration) || [];
@@ -140,6 +175,11 @@ export const useNarration = (language, versionId, day, ids) => {
     rate,
     progress: { elapsed, total, fraction: total ? elapsed / total : 0 },
     title: recording?.title,
+    chapterOnly: Boolean(recording?.chapterOnly),
+    source: recording?.source,
+    sourceId: recording?.sourceId,
+    started,
+    restoreTime: (seconds) => { const target = locateTime(durations, Math.max(0, Math.min(seconds, total))); go(target.index, target.offset, false); },
     credit: recording?.credit,
     book: current?.book,
     chapter: current?.chapter,

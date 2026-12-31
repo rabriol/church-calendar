@@ -1,0 +1,56 @@
+# Local Bible editions
+
+The reader serves JSON by book from `public/bible/`. Local text requires no YouVersion request; existing version IDs and stored preferences remain valid. The online catalog is discovered on interaction, or when no local edition exists. Recorded audio remains subject to the provider's availability and limits. The response cache is in memory, respects HTTP caching directives and pauses retries on rate limits.
+
+## Imported editions
+
+| Edition | Source archive / SHA-256 | Rights | Books / chapters / verse entries |
+|---|---|---|---|
+| [Biblica® Open Nova Bíblia Viva™](https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007) | Biblica® Open Nova Bíblia Viva 2007.zip / 4bf377f2a5a16b58dcd6db34a5b932dc8cc5b89ac98c106208deb790d1a324d6 | CC BY-SA 4.0, confirmed in archive metadata | 66 / 1189 / 31105 |
+| [King James Version](https://ebible.org/details.php?id=eng-kjv2006) | eng-kjv2006_vpl.zip / 888b477b2945dacfd531d87a03bb32ece14b3992e133513e9033c47db904dcd3 | Public domain in USA; special UK rights may apply | 66 / 1189 / 31102 |
+| [Berean Standard Bible](https://ebible.org/bible/details.php?id=engbsb) | engbsb_vpl.zip / 3ab993b947947d0c1c3d9b7a9ec97ae93745a4b9bc50461021c51d2ab4800de7 | [Public domain dedication](https://berean.bible/terms.htm) | 66 / 1189 / 31086 |
+| [Versión Biblia Libre](https://ebible.org/bible/details.php?id=spavbl) | spavbl_vpl.zip / 8c020479d393c27d0162315c989e6552ccdc14c35accb721f03d836a13a17c8a | CC BY-SA 4.0 | 66 / 1189 / 31086 |
+
+Run `python3 scripts/import-bible.py ARCHIVE VERSION_DIRECTORY` with an authorized source ZIP to reproduce the conversion. The importer removes notes and markup (USX), normalizes whitespace, and preserves verse numbering and absent verses. Attribution is included in each edition's directory and the reader. CC BY-SA applies to the converted Bible data; it does not relicense unrelated application code.
+
+## Preferred contemporary versions
+
+| Language | Preferred provider editions | Preferred local alternative |
+|---|---|---|
+| Portuguese | NVI (129), ARA (1608) | NBV |
+| English | NIV (111), ESV (59) | BSB, KJV |
+| Spanish | RVR1960 (149), NVI (128) | RVR1909, VBL |
+| Romanian | VDC Cornilescu (191), NTR (126) | Not yet selected |
+
+These public Bible.com IDs prioritize only editions returned by the authorized YouVersion API catalog for the current language and passage. They do not grant permission to redistribute complete protected Bibles. Their text is fetched on demand using the existing provider, never bulk imported or persisted. Full local hosting requires the relevant publisher's authorization. See [Biblica](https://www.biblica.com/permissions/), [Crossway](https://www.crossway.org/permissions/), [American Bible Society](https://www.americanbible.org/rights-and-permissions/), [SBB](https://www.sbb.org.br/) and the Romanian Bible Society.
+
+For new readers and online failures, prefer the listed local alternative (existing saved selections are retained). If an online version fails and a local edition exists, visibly identify the substitute without overwriting the saved online preference. Bible.com chapter links use the selected online edition or a preferred edition of the selected language. The existing local Bible Livre and WEB remain available.
+
+## Romanian
+
+- [Biblia Traducerea Fidela](https://ebible.org/details.php?id=ronbtf): copyright 2015 Brian James Nibbe; distributor permission is not automatically permission for NCC. Do not bundle without explicit redistribution rights.
+- [Biblia Sinodală 1914](https://only.bible/ro/downloads/sinod1914/): historical Latin-script edition listed as public domain; JSON available. Before importing, verify rights of the transcription and map Orthodox Psalm numbering, book counts and verse references against the plan.
+- [Cornilescu 1924](https://ebible.org/bible/details.php?id=ron1924): eBible.org lists this particular Cyrillic-script edition as public domain. Modern revised Latin-script editions have separate copyright notices.
+- [Biblia Liberă](https://ebible.org/details.php?id=ronbl): public domain, but New Testament only.
+
+Do not assume that a free-to-read or downloadable Bible is freely redistributable.
+
+## Validation
+
+Unit tests cover every newly imported book and expected chapter count, catalog prioritization without inventing access, legacy IDs and language-specific fallback links. A Playwright scenario covers local edition selection and preference persistence for PT/EN/ES. Live API entitlements, desktop/mobile screenshots and the browser test run remain unverified in the local sandbox; validate in CI and a deployment with an authorized key before claiming all online texts are available.
+
+## No-cost recorded audio
+
+For complete chapters, the player can stream published public-domain recordings directly from their original hosts. It does not use R2 or make YouVersion calls for successful public audio playback. Source selection is explicit per version:
+
+- BSB: [Barry Hays, Berean Bible CC0 dedication](https://bereanbible.com/audio/), [chapter M4A files at AudioTreasure](https://audiotreasure.com/content/BSB/index.htm).
+- KJV: [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/KJV.html), synthetic recording released to the public domain (2018).
+- Reina-Valera 1909: [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/RVA1909.html), synthetic recording released to the public domain (2017).
+
+No complete audio collections are copied into Git or the Docker image. The browser requests metadata only for the selected day's chapters after entering listening mode. Chapter audio has no verse timing metadata, so the player shows a chapter reference and real elapsed seconds, saves chapter/time separately, and does not highlight a guessed verse. Partial chapters and explicit verse jumps retain the existing timed provider/device voice. If the original host is unavailable, use the existing fallbacks. Keep source credits and links. These free links depend on the publishers' continued availability and policies; do not assume permission for high-volume external streaming.
+
+Optional: when a separate, directly reachable HTTPS static audio origin has been provisioned with sufficient existing storage/bandwidth and redistribution permission, set `VITE_PUBLIC_BIBLE_AUDIO_BASE` at build time. The layout is `<base>/bsb/<zero-based-book>-<chapter>.m4a`, `<base>/kjv/<zero-based-book>-<chapter>.mp3`, `<base>/rvr1909/<zero-based-book>-<chapter>.mp3`. Use verified chapter archives and keep each recording's license. Do not route bulk audio through the existing public Cloudflare Tunnel merely to avoid R2: [Cloudflare's Tunnel FAQ](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/) describes limitations on large-file streaming. A DNS-only hostname with direct HTTPS would need separate user approval and provisioning; it has not been configured.
+
+Portuguese NBV, Spanish VBL and Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
+
+Validation: original BSB and RVR Genesis 1 metadata observed in browser, KJV chapter URL patterns and RVR 66 book prefixes checked using source players. Unit tests validate URI construction for all 1,189 chapters per edition, correct chapter-only fallback rules and requested-track metadata loading. End-to-end player integration and device/browser playback in NCC remain to be validated after deployment.

@@ -563,3 +563,28 @@ test('vertical reader scrolling and mobile browser toolbar changes never turn or
   await paper.getByRole('button',{name:'Página anterior'}).click();
   await expect(pageNumber).toHaveText(/^Página 2 de /);
 });
+
+test('reads the requested local editions and remembers the chosen version', async ({page}) => {
+  const editions = [
+    ['pt', 'Versão da Bíblia', 'local-nbv', 'pt-nbv'],
+    ['en', 'Bible version', 'local-kjv', 'en-kjv'],
+    ['en', 'Bible version', 'local-bsb', 'en-bsb'],
+    ['es', 'Versión de la Biblia', 'local-vbl', 'es-vbl'],
+    ['es', 'Versión de la Biblia', 'local', 'es'],
+  ];
+  for (const [lang, label, id, dir] of editions) {
+    await page.goto(`?lang=${lang}&hoje=2027-01-05#leitura/ler/2027-01-05`);
+    const select = page.getByTestId('bible-pages').getByRole('combobox', {name:label});
+    await expect(select).toBeVisible();
+    if (await select.inputValue() !== id) {
+      const response = page.waitForResponse(r => new URL(r.url()).pathname.includes(`/bible/${dir}/`) && r.ok());
+      await select.selectOption(id);
+      await response;
+    }
+    await expect(select).toHaveValue(id);
+    await expect.poll(() => page.evaluate(lang => JSON.parse(localStorage.getItem('leitura2027.version'))?.[lang]?.id, lang)).toBe(id);
+    await page.reload();
+    await expect(select).toHaveValue(id);
+    await expect(page.getByTestId('chapter-drop-cap').first()).toBeVisible();
+  }
+});

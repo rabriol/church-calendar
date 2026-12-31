@@ -1,13 +1,15 @@
-import { bibleTexts } from '../data/translations';
+import { orderedLocalVersions } from './versionCatalog';
 import { PREFERRED } from './recorded';
 import { hasYouVersion } from './youversion';
 
 const KEY = 'leitura2027.version';
 
-// The text kept inside the site, which also works offline; Romanian has none
-export const localVersion = (language) => bibleTexts[language] && { id: 'local', abbreviation: bibleTexts[language].name, title: bibleTexts[language].name };
+// Local text is served by NCC and does not consume a third-party quota.
+export const localVersions = orderedLocalVersions;
+export const localVersion = (language) => localVersions(language)[0];
+export const isLocalVersion = (language, id) => localVersions(language).some(v => v.id === id);
 
-// With YouVersion each language starts on a version that has a recording
+// Keep the existing online fallback for languages without a local edition.
 const RECORDED = {
   pt: { abbreviation: 'NVI', title: 'Nova Versão Internacional' },
   en: { abbreviation: 'BSB', title: 'Berean Standard Bible' },
@@ -15,13 +17,14 @@ const RECORDED = {
   ro: { abbreviation: 'NTR', title: 'Noua Traducere Românească' },
 };
 
-const defaultVersion = (language) => (hasYouVersion ? { id: PREFERRED[language], ...RECORDED[language] } : localVersion(language));
+const defaultVersion = (language) => localVersion(language) || (hasYouVersion ? { id: PREFERRED[language], ...RECORDED[language] } : undefined);
 
 export const loadVersion = (language) => {
   try {
     const stored = JSON.parse(window.localStorage.getItem(KEY))?.[language];
-    if (stored?.id === 'local') return localVersion(language);
-    if (stored && hasYouVersion) return stored;
+    const local = localVersions(language).find(v => v.id === stored?.id);
+    if (local) return local;
+    if (stored && /^\d+$/.test(String(stored.id)) && hasYouVersion) return stored;
   } catch {
     // storage blocked: use the default
   }

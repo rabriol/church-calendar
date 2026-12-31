@@ -1,32 +1,20 @@
 import { bookCodes } from '../data/translations';
+import { createResponseCache } from './apiResponseCache';
 import { parseVerses, rankRecordings, clipNarrationTrack } from './recorded';
 
 const API = 'https://api.youversion.com/v1';
 
 // Vite puts the key in the page, as YouVersion's own web examples do
-const KEY = import.meta.env.VITE_YOUVERSION_APP_KEY;
+const KEY = import.meta.env?.VITE_YOUVERSION_APP_KEY;
 
 export const hasYouVersion = Boolean(KEY);
 
-const get = async (path) => {
-  const response = await fetch(`${API}/${path}`, { headers: { 'X-YVP-App-Key': KEY } });
-  if (!response.ok || response.status === 204) throw new Error(`YouVersion ${response.status} on ${path}`);
-  return response.json();
-};
+const get = createResponseCache(path => fetch(`${API}/${path}`, { cache: 'no-store', headers: { 'X-YVP-App-Key': KEY } }));
 
-const lists = new Map();
-
-// The versions this key may show in a language, with the books each one has
-export const listVersions = (language) => {
-  if (!lists.has(language)) {
-    const request = get(`bibles?language_ranges[]=${language}&page_size=99`).then((list) =>
-      list.data.map((b) => ({ id: b.id, abbreviation: b.localized_abbreviation || b.abbreviation, title: b.localized_title || b.title, books: b.books }))
-    );
-    request.catch(() => lists.delete(language));
-    lists.set(language, request);
-  }
-  return lists.get(language);
-};
+// Fetch only when online choices are requested; cache according to Cache-Control.
+export const listVersions = (language) => get(`bibles?language_ranges[]=${language}&page_size=99`).then(list =>
+  list.data.map(b => ({ id: b.id, abbreviation: b.localized_abbreviation || b.abbreviation, title: b.localized_title || b.title, books: b.books }))
+);
 
 // Text of the day's chapters in one version, shaped like the local files
 export const loadPassages = async (id, chapters) => {
