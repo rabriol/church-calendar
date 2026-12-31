@@ -37,7 +37,7 @@ export function tabHref(tab, location, language) {
 export function initialSiteLanguage(search, savedLanguage) {
   const language = new URLSearchParams(search).get('lang');
   if (isSiteLanguage(language)) return language;
-  return isSiteLanguage(savedLanguage) ? savedLanguage : 'pt';
+  return isSiteLanguage(savedLanguage) ? savedLanguage : 'en';
 }
 
 // A cross-host link may contain an explicit language. Keep that query in sync

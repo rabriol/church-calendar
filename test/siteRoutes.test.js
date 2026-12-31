@@ -16,7 +16,7 @@ test('cross-host links retain deep links and query values',()=>{
   assert.equal(tabHref('leitura',loc('https://calendar.sdarmorangevale.com/'),'ro'),'https://bible.sdarmorangevale.com/?lang=ro#leitura');
   assert.equal(tabHref('agenda',loc('https://bible.sdarmorangevale.com/'),'pt'),'https://calendar.sdarmorangevale.com/?lang=pt#agenda');
   assert.equal(initialSiteLanguage('?lang=ro'),'ro');
-  assert.equal(initialSiteLanguage('?lang=invalid'),'pt');
+  assert.equal(initialSiteLanguage('?lang=invalid'),'en');
 });
 test('localhost and GitHub Pages preserve the original hash navigation',()=>{
   for(const base of ['http://localhost:5173/church-calendar/','https://rabriol.github.io/church-calendar/']){
@@ -33,7 +33,9 @@ test('saved language is restored from bare URLs; explicit cross-host language ta
     assert.equal(initialSiteLanguage('?lang=invalid',lang),lang);
     assert.equal(initialSiteLanguage(`?lang=${lang}`,'es'),lang);
   }
-  assert.equal(initialSiteLanguage('', 'invalid'),'pt');
+  assert.equal(initialSiteLanguage('', 'invalid'),'en');
+  assert.equal(initialSiteLanguage('', null),'en');
+  assert.equal(initialSiteLanguage(''),'en');
   assert.equal(languageSelectionUrl(loc('https://bible.sdarmorangevale.com/?lang=en&hoje=2027-01-01#leitura/plano/thematic'),'pt'),'https://bible.sdarmorangevale.com/?lang=pt&hoje=2027-01-01#leitura/plano/thematic');
   assert.equal(languageSelectionUrl(loc('https://bible.sdarmorangevale.com/#leitura'),'es'),null);
 });

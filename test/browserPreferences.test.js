@@ -9,6 +9,7 @@ test('language and plan choices survive a new page and do not overwrite reading 
   const data = new Map([['leitura2027.read', '["2027-01-01"]']]);
   globalThis.window = {localStorage:{getItem:key=>data.get(key) ?? null,setItem:(key,val)=>data.set(key,val)}};
   try {
+    assert.equal(initialSiteLanguage('',loadLanguageChoice()),'en');
     for (const [language, plan] of [['en','traditional-price'],['es','thematic'],['ro','chronological-price'],['pt','traditional-price']]) {
       saveLanguageChoice(language);
       savePlanChoice(plan);
@@ -29,6 +30,7 @@ test('blocked storage does not prevent choosing a language or a plan', () => {
   try {
     assert.equal(loadLanguageChoice(),null);
     assert.equal(loadPlanChoice(),null);
+    assert.equal(initialSiteLanguage('',loadLanguageChoice()),'en');
     assert.doesNotThrow(()=>saveLanguageChoice('ro'));
     assert.doesNotThrow(()=>savePlanChoice('thematic'));
     assert.equal(initialSiteLanguage('?lang=ro',loadLanguageChoice()),'ro');

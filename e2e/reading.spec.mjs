@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('fixture-initialized')) return;
     sessionStorage.setItem('fixture-initialized', '1');
+    localStorage.setItem('ncc.language', 'pt');
     localStorage.setItem('leitura2027.version', JSON.stringify({pt:{id:'local'}}));
     localStorage.setItem('leitura2027.read', JSON.stringify(['2027-01-01','2027-01-02','2027-01-03','2027-01-04','2027-01-06']));
     localStorage.setItem('leitura2027.chapters', JSON.stringify(['2027-01-07:0-20']));
@@ -357,6 +358,24 @@ test('new traditional plan offers the rest day without reading or audio buttons'
   await expect(daily.getByRole('heading', {name:'Dia sem leitura', exact:true})).toBeVisible();
   await expect(daily.getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('combobox', {name:'Plano de leitura', exact:true})).toHaveValue('traditional-price');
+});
+
+test('defaults to English without a language choice and remembers an explicit alternative', async ({page}) => {
+  await page.goto('#leitura');
+  await page.evaluate(() => localStorage.removeItem('ncc.language'));
+  await page.reload();
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  expect(await page.evaluate(() => localStorage.getItem('ncc.language'))).toBeNull();
+  await header.getByRole('link',{name:'Events',exact:true}).click();
+  await expect(header.getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+  await header.getByRole('button',{name:'Português',exact:true}).click();
+  await page.reload();
+  await expect(header.getByRole('button',{name:'Português',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('html')).toHaveAttribute('lang','pt');
+  await header.getByRole('link',{name:'Leitura',exact:true}).click();
+  await expect(header.getByRole('heading',{name:'Bíblia 2027',exact:true})).toBeVisible();
 });
 
 test('remembers selected language and plan after refresh and reopening a bare reading link', async ({page}) => {

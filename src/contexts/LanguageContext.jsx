@@ -16,7 +16,13 @@ export const useLanguage = () => {
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState(() => initialSiteLanguage(window.location.search, loadLanguageChoice()));
 
-  useEffect(() => { saveLanguageChoice(language); }, [language]);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    // A cross-host URL carries an explicit choice; a bare URL's default is not a choice.
+    if (isSiteLanguage(new URLSearchParams(window.location.search).get('lang'))) {
+      saveLanguageChoice(language);
+    }
+  }, [language]);
 
   const t = (key) => {
     const keys = key.split('.');
