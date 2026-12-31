@@ -18,13 +18,15 @@ Run `python3 scripts/import-bible.py ARCHIVE VERSION_DIRECTORY` with an authoriz
 | Language | Preferred provider editions | Preferred local alternative |
 |---|---|---|
 | Portuguese | NVI (129), ARA (1608) | NBV |
-| English | NIV (111), ESV (59) | BSB, KJV |
+| English | NIV (111), ESV (59) | KJV, BSB |
 | Spanish | RVR1960 (149), NVI (128) | RVR1909, VBL |
 | Romanian | VDC Cornilescu (191), NTR (126) | Not yet selected |
 
 These public Bible.com IDs prioritize only editions returned by the authorized YouVersion API catalog for the current language and passage. They do not grant permission to redistribute complete protected Bibles. Their text is fetched on demand using the existing provider, never bulk imported or persisted. Full local hosting requires the relevant publisher's authorization. See [Biblica](https://www.biblica.com/permissions/), [Crossway](https://www.crossway.org/permissions/), [American Bible Society](https://www.americanbible.org/rights-and-permissions/), [SBB](https://www.sbb.org.br/) and the Romanian Bible Society.
 
 For new readers and online failures, prefer the listed local alternative (existing saved selections are retained). If an online version fails and a local edition exists, visibly identify the substitute without overwriting the saved online preference. Bible.com chapter links use the selected online edition or a preferred edition of the selected language. The existing local Bible Livre and WEB remain available.
+
+English uses KJV as the default for new readers and the first selector option, even when online editions are available. Existing saved choices remain unchanged.
 
 ## Romanian
 

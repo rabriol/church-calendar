@@ -10,15 +10,18 @@ test('prioritizes the requested online editions only from the authorized catalog
       {id: ids[1], abbreviation: 'Second', books: [{id:'GEN'}]},
       {id: ids[0], abbreviation: 'First', books: ['GEN']},
     ];
-    assert.deepEqual(buildVersionOptions(language, online, [0]).slice(0,2).map(v => v.id), ids);
+    const options = buildVersionOptions(language, online, [0]);
+    assert.deepEqual(options.slice(0, language === 'en' ? 3 : 2).map(v => v.id), language === 'en' ? ['local-kjv', ...ids] : ids);
+    if (language === 'en') assert.equal(options.filter(v => v.id === 'local-kjv').length, 1);
     assert.equal(buildVersionOptions(language, [], [0]).some(v => ids.includes(v.id)), false);
     assert.equal(buildVersionOptions(language, online, [1]).some(v => ids.includes(v.id)), false);
   }
 });
 
-test('local alternatives prioritize modern editions, preserve legacy IDs and never require provider access', () => {
+test('local alternatives preserve requested priority and legacy IDs without provider access', () => {
   assert.deepEqual(orderedLocalVersions('pt').map(v => v.id), ['local-nbv', 'local']);
-  assert.deepEqual(orderedLocalVersions('en').map(v => v.id), ['local-bsb', 'local-kjv', 'local']);
+  assert.deepEqual(orderedLocalVersions('en').map(v => v.id), ['local-kjv', 'local-bsb', 'local']);
+  assert.equal(buildVersionOptions('en', [], [0], {id:'local-bsb'}).at(0).id, 'local-kjv');
   assert.deepEqual(orderedLocalVersions('es').map(v => v.id), ['local', 'local-vbl']);
   assert.deepEqual(orderedLocalVersions('ro'), []);
 });

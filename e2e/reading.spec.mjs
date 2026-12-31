@@ -576,10 +576,16 @@ test('reads the requested local editions and remembers the chosen version', asyn
     await page.goto(`?lang=${lang}&hoje=2027-01-05#leitura/ler/2027-01-05`);
     const select = page.getByTestId('bible-pages').getByRole('combobox', {name:label});
     await expect(select).toBeVisible();
+    if (id === 'local-kjv') {
+      await expect(select).toHaveValue('local-kjv');
+      await expect(select.locator('option').first()).toHaveAttribute('value', 'local-kjv');
+    }
     if (await select.inputValue() !== id) {
       const response = page.waitForResponse(r => new URL(r.url()).pathname.includes(`/bible/${dir}/`) && r.ok());
       await select.selectOption(id);
       await response;
+    } else {
+      await select.selectOption(id);
     }
     await expect(select).toHaveValue(id);
     await expect.poll(() => page.evaluate(lang => JSON.parse(localStorage.getItem('leitura2027.version'))?.[lang]?.id, lang)).toBe(id);
