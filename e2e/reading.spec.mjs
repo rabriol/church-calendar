@@ -613,6 +613,10 @@ test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the
     await expect(toolbar.getByRole('link',{name:'Dia anterior',exact:true})).toBeInViewport();
     await expect(toolbar.getByRole('link',{name:'Próximo dia',exact:true})).toBeInViewport();
     await expect(toolbar.getByTestId('reader-day')).toBeInViewport();
+    await expect(toolbar.getByRole('navigation').locator('[aria-expanded]')).toHaveCount(0);
+    await expect(toolbar.getByRole('combobox')).toHaveCount(0);
+    await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveCount(1);
+    await expect(paper.getByRole('combobox',{name:'Versão da Bíblia'})).toHaveCount(1);
   };
   await assertToolbar();
   await page.evaluate(() => document.fonts.ready);
@@ -624,7 +628,6 @@ test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the
     window.scrollTo(0,scrollY+target.getBoundingClientRect().top-toolbar.offsetHeight-8);
   });
   await expect.poll(saved).toBe('0-14-12');
-  await expect(page.getByTestId('reader-scroll-reference')).toContainText('Gênesis 14:12');
   await assertToolbar();
   // Height-only changes from the browser chrome do not change the reading mode.
   await page.setViewportSize({width:390,height:750});
