@@ -1,4 +1,6 @@
 // How the person likes to read: letter size, line spacing and page colour
+import { READER_MODES } from './readerLayout.js';
+
 export const SIZES = [16, 18, 21, 24, 28];
 export const LINES = [1.4, 1.6, 1.95];
 export const THEMES = {
@@ -8,7 +10,7 @@ export const THEMES = {
 };
 
 const KEY = 'leitura2027.text';
-const DEFAULTS = { size: 18, lines: 1.6, theme: 'light' };
+const DEFAULTS = { size: 18, lines: 1.6, theme: 'light', mode: 'auto' };
 
 export const loadSettings = () => {
   try {
@@ -19,6 +21,7 @@ export const loadSettings = () => {
       size: SIZES.includes(size) ? size : DEFAULTS.size,
       lines: LINES.includes(stored.lines) ? stored.lines : DEFAULTS.lines,
       theme: THEMES[stored.theme] ? stored.theme : DEFAULTS.theme,
+      mode: READER_MODES.includes(stored.mode) ? stored.mode : DEFAULTS.mode,
     };
   } catch {
     return DEFAULTS;

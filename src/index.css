@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Only the continuous Bible reader replaces the institutional sticky header
+   with its compact reading toolbar. Agenda, dashboard and paged reader stay as-is. */
+[data-reading-shell]:has(main[data-reader-active-scroll="true"]) > header {
+  position: static;
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);

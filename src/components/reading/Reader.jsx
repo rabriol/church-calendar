@@ -9,8 +9,10 @@ import { readerStart, planDashboardHref } from '../../utils/readerNavigation';
 import { formatPassages, formatPassage } from '../../utils/reading';
 import { getDashboardStrings } from '../../i18n/readingDashboardStrings';
 import { dayLabel } from '../agenda/format';
-import { ChevronLeft, ExternalLink } from '../agenda/Icons';
+import { ChevronLeft, ChevronDown, ExternalLink, Play } from '../agenda/Icons';
 import BiblePages from './BiblePages';
+import BibleScroll from './BibleScroll';
+import useReaderLayout from '../../hooks/useReaderLayout';
 import ModeSwitch from './ModeSwitch';
 import { ListenView } from './Player';
 import { loadSettings, saveSettings, THEMES } from '../../utils/textSettings';
@@ -54,8 +56,11 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [settings, setSettings] = useState(loadSettings);
+  const { layout, dimensions } = useReaderLayout(settings.mode);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [readerControlsOpen, setReaderControlsOpen] = useState(false);
   const pages = useRef(null);
+  const previousLayout = useRef(layout);
   const [shared, setShared] = useState(null);
   const [mode, setMode] = useState(startMode === 'listen' ? 'listen' : 'read');
   // True once the person has been to the player, so only then the text slides back in
@@ -64,9 +69,10 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const swipeFrom = useRef(null);
   const [savedPosition] = useState(() => loadPosition(day.date, planId));
   const [initial] = useState(() => readerStart(day, isRead, done, savedPosition, startChapter));
+  const anchor = useRef(initial.readAt);
+  const [visibleAnchor, setVisibleAnchor] = useState(initial.readAt);
   const [requireTimed, setRequireTimed] = useState(() => initial.audioAt?.split('-').length === 3);
   const restored = useRef(false);
-  const readRestored = useRef(false);
   // Restoring the audio position must not turn the page away from the reading position
   const keepPage = useRef(false);
 
@@ -110,13 +116,23 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const recorded = narration.status === 'ready' && Boolean(chapters);
   const speech = recorded ? narration : device;
   const current = speech.index === null ? null : spoken[speech.index]?.id;
+  const continuous = layout !== 'pages';
+  const activeScroll = continuous && mode === 'read' && Boolean(chapters);
+  const Surface = continuous ? BibleScroll : BiblePages;
+  const rememberAnchor = id => {
+    if (!id) return;
+    anchor.current = id;
+    setVisibleAnchor(id);
+  };
+  const goTo = id => { rememberAnchor(id); pages.current?.goTo(id); };
 
   // Open the planned passage immediately; audio loading must not delay the reading position.
   useLayoutEffect(() => {
-    if (!chapters || readRestored.current) return;
-    readRestored.current = true;
-    pages.current?.goTo(initial.readAt);
-  }, [chapters, initial.readAt]);
+    if (!chapters) return;
+    if (layout === 'pages' && previousLayout.current !== 'pages' && mode === 'read') window.scrollTo(0, 0);
+    previousLayout.current = layout;
+    pages.current?.goTo(anchor.current);
+  }, [chapters, layout, mode]);
 
   useEffect(() => {
     if (!audioRequested || !spoken.length || narration.status === 'loading') return;
@@ -150,7 +166,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       return;
     }
     if (!(recorded && narration.chapterOnly)) savePosition(day.date, { audio: current, audioRecording: null }, planId);
-    pages.current?.goTo(current);
+    goTo(current);
   }, [current, day.date, planId]);
 
   // A chapter-only recording has real time offsets but no verse markers.
@@ -168,6 +184,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     setMode(next);
     setShared(null);
     setSettingsOpen(false);
+    setReaderControlsOpen(false);
     if (next === 'listen') setWasListening(true);
     else pendingPlay.current = null;
     window.scrollTo(0, 0);
@@ -175,7 +192,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
 
   // Back on the text while the voice is playing: open the page it is on
   useLayoutEffect(() => {
-    if (mode === 'read' && speech.playing) pages.current?.goTo(current);
+    if (mode === 'read' && speech.playing) goTo(current);
     // Only a change of mode moves the page
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
@@ -190,6 +207,11 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   // A chapter's spoken title is not a verse: show the verse that follows it
   const onTitle = playingItem?.id.split('-').length === 2;
   const verseItem = onTitle ? spoken[(speech.index ?? 0) + 1] : playingItem;
+  const [anchorBook, anchorChapter, anchorVerse] = (visibleAnchor || `${firstChapter.book}-${firstChapter.chapter}`).split('-').map(Number);
+  const reference = `${bibleBooks[anchorBook].names[language]} ${anchorChapter}${anchorVerse ? `:${anchorVerse}` : ''}`;
+  const passageVerses = spoken.filter(item => item.id.split('-').length === 3);
+  const anchorIndex = passageVerses.findIndex(item => item.id === visibleAnchor || item.id.startsWith(`${visibleAnchor}-`));
+  const positionPercent = passageVerses.length > 1 ? Math.round(Math.max(0, anchorIndex) / (passageVerses.length - 1) * 100) : 0;
 
   // A sideways swipe turns the page while reading, and leaves the player while listening
   const swipe = {
@@ -214,6 +236,24 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     saveSettings(next);
   };
 
+  const selectChapter = id => {
+    setShared(null);
+    rememberAnchor(id);
+    savePosition(day.date, { read: id }, planId);
+    if (readerControlsOpen) {
+      setReaderControlsOpen(false);
+      requestAnimationFrame(() => pages.current?.goTo(id));
+    } else pages.current?.goTo(id);
+  };
+
+  const readerTools = chapter => <div className="flex flex-wrap gap-2 max-w-full">
+    <select aria-label={r.chapterSelection} value={chapter} onChange={event => selectChapter(event.target.value)}
+      className="max-w-full min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate">
+      {chapterUnits(day).map(c => <option key={`${c.book}-${c.chapter}`} value={`${c.book}-${c.chapter}`}>{bibleBooks[c.book].names[language]} {c.chapter}</option>)}
+    </select>
+    <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />
+  </div>;
+
   const sharedVerse = shared && (() => {
     const [book, chapter, n] = shared.split('-').map(Number);
     const verse = chapters.find(c => c.book === book && c.chapter === chapter && c.verses.some(v => v[0] === n))?.verses.find(v => v[0] === n)?.[1];
@@ -223,9 +263,22 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   return (
     <main
       style={THEMES[settings.theme]}
+      data-reader-active-scroll={activeScroll}
       className={`${mode === 'read' ? 'max-w-[1280px] px-2 sm:px-3 lg:px-7 pt-2 pb-6 gap-2 lg:pt-3 lg:pb-8 lg:gap-3' : 'max-w-[720px] px-4 lg:px-7 flex-1 pt-3 pb-6 gap-3'} w-full mx-auto flex flex-col overflow-x-clip`}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+      {activeScroll ? <div data-reader-scroll-toolbar className="sticky top-0 z-20 bg-[var(--paper)] text-[var(--text)] border-b border-[var(--edge)] pt-[env(safe-area-inset-top)]">
+        <div className="flex items-center gap-2 min-h-11 px-1">
+          <a href={planDashboardHref(planId)} aria-label={r.back} className="min-w-11 h-11 flex items-center justify-center text-[var(--num)]"><ChevronLeft size={22} /></a>
+          <button type="button" data-testid="reader-scroll-reference" aria-expanded={readerControlsOpen} onClick={() => setReaderControlsOpen(!readerControlsOpen)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-1 font-display font-bold text-base"><span className="truncate">{reference}</span><ChevronDown size={14} className="flex-none" /></button>
+          {canListen && <button type="button" aria-label={r.modeListen} onClick={() => switchMode('listen')} className="min-w-11 h-11 flex items-center justify-center text-[var(--num)]"><Play size={18}/></button>}
+          <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className="min-w-11 h-11 font-bold text-[var(--num)]">Aa</button>
+        </div>
+        {readerControlsOpen && <div className="border-t border-[var(--edge)] flex flex-col gap-2 p-2">
+          <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />
+          {readerTools(`${anchorBook}-${anchorChapter}`)}
+        </div>}
+        <div role="progressbar" aria-label={r.readingPosition} aria-valuemin={0} aria-valuemax={100} aria-valuenow={positionPercent} className="h-1 bg-[var(--mark)]"><div className="h-full bg-[var(--num)]" style={{width:`${positionPercent}%`}} /></div>
+      </div> : <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <a href={planDashboardHref(planId)} aria-label={r.back} className="justify-self-start min-w-11 h-11 pr-2 flex items-center gap-0.5 font-semibold text-muted">
           <ChevronLeft size={22} />
           <span className="hidden sm:inline">{r.back}</span>
@@ -236,7 +289,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
             <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className={control}>Aa</button>
           )}
         </div>
-      </div>
+      </div>}
 
       {fallbackFrom && <p role="status" className="text-center text-xs text-muted">{r.versionFallback(fallbackFrom, text?.name)}</p>}
       {halfVerse && <p className="text-center text-xs text-muted">{d.halfVerseNote}</p>}
@@ -307,29 +360,16 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       )}
 
       {chapters && (
-        <BiblePages
+        <Surface
           ref={pages}
+          layout={layout} dimensions={dimensions} settings={settings} active={mode === 'read'} anchorId={visibleAnchor}
           head={formatPassages(day.passages, bibleBooks, language)}
           initialChapter={initial.chapter}
-          tools={chapter => <div className="flex flex-wrap gap-2 max-w-full">
-            <select
-              aria-label={r.chapterSelection}
-              value={chapter}
-              onChange={event => {
-                const id = event.target.value;
-                setShared(null);
-                pages.current?.goTo(id);
-                savePosition(day.date, { read: id }, planId);
-              }}
-              className="max-w-full min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate"
-            >
-              {chapterUnits(day).map(c => <option key={`${c.book}-${c.chapter}`} value={`${c.book}-${c.chapter}`}>{bibleBooks[c.book].names[language]} {c.chapter}</option>)}
-            </select>
-            <VersionSelect value={text.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />
-          </div>}
+          tools={readerTools}
           layoutKey={`${settings.size}-${settings.lines}`}
           onPage={(verse) => {
             setShared(null);
+            rememberAnchor(verse);
             savePosition(day.date, { read: verse }, planId);
           }}
           onSwipe={swipe}
@@ -346,7 +386,13 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                 <span aria-hidden="true" data-testid="chapter-drop-cap" className="float-left font-display font-bold text-[3.4em] leading-[0.9] text-[var(--num)] mt-1 mr-2.5">{c.chapter}</span>
                 {c.verses.map(([n, verse]) => {
                   const id = `${chapterId}-${n}`;
-                  const select = () => setShared(shared === id ? null : id);
+                  const select = () => {
+                    if (continuous && shared !== id) {
+                      rememberAnchor(id);
+                      savePosition(day.date, { read: id }, planId);
+                    }
+                    setShared(shared === id ? null : id);
+                  };
                   return (
                     <span
                       key={n}
@@ -391,8 +437,10 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
             </button>
             <p className="text-xs opacity-70"><BibleCredit text={text} copyright={copyright} r={r} /></p>
           </div>
-        </BiblePages>
+        </Surface>
       )}
+
+      {activeScroll && <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />}
 
       </div>
 

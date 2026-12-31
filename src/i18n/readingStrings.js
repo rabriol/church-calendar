@@ -15,6 +15,7 @@ const strings = {
     dayNavigation: "Navegar entre dias", previousDay: "Dia anterior", nextDay: "Próximo dia", chapterSelection: "Capítulo da leitura", prevPage: "Página anterior", nextPage: "Próxima página", pageOf: (n, total) => `Página ${n} de ${total}`, listenHere: "Ouvir daqui", close: "Fechar",
     textSettings: "Texto", letter: "Letra", lineSpacing: "Linhas", background: "Fundo", spacings: ["Juntas", "Normal", "Soltas"], themes: ["Claro", "Sépia", "Escuro"],
     myProgress: "Meu progresso",
+    readingLayout: "Modo de leitura", readingLayouts: ["Automático", "Rolagem contínua", "Páginas"], readingPosition: "Posição da leitura",
     continueReading: "Continuar lendo", markChapter: "Marcar capítulo como lido", chapterDone: "Capítulo lido ✓", catchUp: "Colocar em dia", catchUpHint: "Sem pressa: um de cada vez, a começar pelo mais antigo.", share: "Compartilhar no WhatsApp",
   },
   en: {
@@ -32,6 +33,7 @@ const strings = {
     dayNavigation: "Navigate reading days", previousDay: "Previous day", nextDay: "Next day", chapterSelection: "Reading chapter", prevPage: "Previous page", nextPage: "Next page", pageOf: (n, total) => `Page ${n} of ${total}`, listenHere: "Listen from here", close: "Close",
     textSettings: "Text", letter: "Size", lineSpacing: "Lines", background: "Background", spacings: ["Tight", "Normal", "Loose"], themes: ["Light", "Sepia", "Dark"],
     myProgress: "My progress",
+    readingLayout: "Reading layout", readingLayouts: ["Automatic", "Continuous scroll", "Pages"], readingPosition: "Reading position",
     continueReading: "Continue reading", markChapter: "Mark chapter as read", chapterDone: "Chapter read ✓", catchUp: "Catch up", catchUpHint: "No rush: one at a time, starting with the oldest.", share: "Share on WhatsApp",
   },
   es: {
@@ -49,6 +51,7 @@ const strings = {
     dayNavigation: "Navegar entre días", previousDay: "Día anterior", nextDay: "Día siguiente", chapterSelection: "Capítulo de lectura", prevPage: "Página anterior", nextPage: "Página siguiente", pageOf: (n, total) => `Página ${n} de ${total}`, listenHere: "Escuchar desde aquí", close: "Cerrar",
     textSettings: "Texto", letter: "Letra", lineSpacing: "Líneas", background: "Fondo", spacings: ["Juntas", "Normal", "Sueltas"], themes: ["Claro", "Sepia", "Oscuro"],
     myProgress: "Mi progreso",
+    readingLayout: "Modo de lectura", readingLayouts: ["Automático", "Desplazamiento continuo", "Páginas"], readingPosition: "Posición de lectura",
     continueReading: "Continuar leyendo", markChapter: "Marcar capítulo como leído", chapterDone: "Capítulo leído ✓", catchUp: "Ponerse al día", catchUpHint: "Sin prisa: uno a la vez, empezando por el más antiguo.", share: "Compartir por WhatsApp",
   },
   ro: {
@@ -66,6 +69,7 @@ const strings = {
     dayNavigation: "Navigare între zile", previousDay: "Ziua anterioară", nextDay: "Ziua următoare", chapterSelection: "Capitolul lecturii", prevPage: "Pagina anterioară", nextPage: "Pagina următoare", pageOf: (n, total) => `Pagina ${n} din ${total}`, listenHere: "Ascultă de aici", close: "Închide",
     textSettings: "Text", letter: "Literă", lineSpacing: "Rânduri", background: "Fundal", spacings: ["Strânse", "Normal", "Aerisite"], themes: ["Deschis", "Sepia", "Închis"],
     myProgress: "Progresul meu",
+    readingLayout: "Mod de citire", readingLayouts: ["Automat", "Derulare continuă", "Pagini"], readingPosition: "Poziția lecturii",
     continueReading: "Continuă lectura", markChapter: "Marchează capitolul ca citit", chapterDone: "Capitol citit ✓", catchUp: "Recuperează", catchUpHint: "Fără grabă: câte una, începând cu cea mai veche.", share: "Distribuie pe WhatsApp",
   },
 };

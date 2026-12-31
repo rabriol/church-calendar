@@ -18,6 +18,14 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// These tests exercise the optional original page-turning mode, not the new
+// device-dependent automatic default.
+const forcePages = page => page.addInitScript(() => {
+  if (sessionStorage.getItem('force-pages-initialized')) return;
+  sessionStorage.setItem('force-pages-initialized','1');
+  localStorage.setItem('leitura2027.text', JSON.stringify({mode:'pages'}));
+});
+
 test('keeps distinct tabs and exposes the approved resume and status layout', async ({ page }, info) => {
   await page.goto('?hoje=2027-01-07#agenda');
   await expect(page.getByRole('button', { name: /Todos os locais/ })).toBeVisible();
@@ -79,6 +87,7 @@ test('opens a day detail and stores chapter changes', async ({page}) => {
 });
 
 test('keeps the open-Bible reader and original player visual identity', async ({page}, info) => {
+  await forcePages(page);
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05');
   const book = page.getByTestId('bible-pages');
   await expect(book.getByRole('heading', {name:'Gênesis 14–16', exact:true})).toBeVisible();
@@ -210,18 +219,18 @@ test('opens the planned chapters, navigates reading days and preserves the saved
   await expect(chapter).toHaveValue('0-22');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-07'].read)).toBe('0-22');
   const before = await page.evaluate(() => localStorage.getItem('leitura2027.read'));
-  await page.getByRole('link',{name:'Próximo dia',exact:true}).click();
+  await page.getByRole('link',{name:'Próximo dia',exact:true}).first().click();
   await expect(page).toHaveURL(/#leitura\/ler\/2027-01-08$/);
   await expect(book.getByRole('heading',{name:'Gênesis 23–26',exact:true})).toBeVisible();
   await expect(chapter).toHaveValue('0-23');
-  await page.getByRole('link',{name:'Dia anterior',exact:true}).click();
+  await page.getByRole('link',{name:'Dia anterior',exact:true}).first().click();
   await expect(book.getByRole('heading',{name:'Gênesis 20–22',exact:true})).toBeVisible();
   await expect(chapter).toHaveValue('0-22');
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(before);
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-01');
-  await expect(page.getByRole('button',{name:'Dia anterior',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Dia anterior',exact:true}).first()).toBeDisabled();
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-12-31');
-  await expect(page.getByRole('button',{name:'Próximo dia',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Próximo dia',exact:true}).first()).toBeDisabled();
 });
 
 test('audio completion action is close to the cover before the timeline', async ({page}) => {
@@ -297,9 +306,9 @@ test('switches annual reading plans without mixing saved progress or passages', 
   await expect(chapter.locator('option')).toHaveCount(4);
   await chapter.selectOption('57-1');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.thematic.position'))['2027-01-01'].read)).toBe('57-1');
-  await page.getByRole('link',{name:'Próximo dia',exact:true}).click();
+  await page.getByRole('link',{name:'Próximo dia',exact:true}).first().click();
   await expect(book.getByRole('heading',{name:'Gênesis 3–5; Hebreus 2',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Dia anterior',exact:true}).click();
+  await page.getByRole('link',{name:'Dia anterior',exact:true}).first().click();
   await expect(chapter).toHaveValue('57-1');
   await page.getByRole('link',{name:'Voltar',exact:true}).click();
   await page.getByRole('region',{name:'Capítulos',exact:true}).getByRole('button',{name:'Marcar como lido',exact:true}).click();
@@ -469,6 +478,7 @@ test('Agenda supports multiple locations with shareable URLs and browser history
 
 test('reader maximizes text width on phone, tablet and desktop without overflow', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'all viewport sizes are covered in one resize test');
+  await forcePages(page);
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/0-21');
   const paper = page.getByTestId('bible-pages');
   const flow = page.getByTestId('bible-page-flow');
@@ -490,6 +500,7 @@ test('reader maximizes text width on phone, tablet and desktop without overflow'
 
 test('reader uses viewport height with compact pagination on tablet and phone', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'all viewport sizes are covered in one resize test');
+  await forcePages(page);
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/0-21');
   const paper = page.getByTestId('bible-pages');
   const flow = page.getByTestId('bible-page-flow');
@@ -518,6 +529,7 @@ test('reader uses viewport height with compact pagination on tablet and phone', 
 });
 
 test('vertical reader scrolling and mobile browser toolbar changes never turn or reflow a page', async ({page}, info) => {
+  await forcePages(page);
   await page.setViewportSize(info.project.name === 'mobile' ? {width:390,height:844} : {width:768,height:1024});
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05');
   const paper = page.getByTestId('bible-pages');
@@ -582,6 +594,58 @@ test('vertical reader scrolling and mobile browser toolbar changes never turn or
   await expect(pageNumber).toHaveText(/^Página 3 de /);
   await paper.getByRole('button',{name:'Página anterior'}).click();
   await expect(pageNumber).toHaveText(/^Página 2 de /);
+});
+
+test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the same position', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch device and tablet rotation covered here');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05');
+  const paper = page.getByTestId('bible-pages');
+  await expect(paper).toHaveAttribute('data-reader-layout','immersive');
+  await expect(page.getByTestId('bible-scroll-flow')).toBeVisible();
+  await expect(paper.getByRole('button',{name:'Próxima página'})).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path:info.outputPath('reader-mobile-continuous.png'),animations:'disabled'});
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-05']?.read);
+  await page.evaluate(() => {
+    const target = document.querySelector('#v-0-14-12');
+    const toolbar = document.querySelector('[data-reader-scroll-toolbar]');
+    window.scrollTo(0,scrollY+target.getBoundingClientRect().top-toolbar.offsetHeight-8);
+  });
+  await expect.poll(saved).toBe('0-14-12');
+  await expect(page.getByTestId('reader-scroll-reference')).toContainText('Gênesis 14:12');
+  // Height-only changes from the browser chrome do not change the reading mode.
+  await page.setViewportSize({width:390,height:750});
+  await expect(paper).toHaveAttribute('data-reader-layout','immersive');
+  await expect.poll(saved).toBe('0-14-12');
+  for (const [width,height,layout] of [[768,1024,'editorial'],[1024,768,'spreads']]) {
+    await page.setViewportSize({width,height});
+    await expect(paper).toHaveAttribute('data-reader-layout',layout);
+    await expect(page.locator('#v-0-14-12')).toBeInViewport();
+    await expect.poll(saved).toBe('0-14-12');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (layout === 'spreads') {
+      await expect(page.getByTestId('bible-spread').first()).toHaveCSS('column-count','2');
+      expect(await page.getByTestId('bible-spread').count()).toBeGreaterThan(1);
+      await expect(page.locator('#v-0-14-12')).toHaveCount(1);
+    }
+    await page.screenshot({path:info.outputPath(`reader-${layout}.png`),animations:'disabled'});
+  }
+  await page.getByRole('button',{name:'Texto',exact:true}).click();
+  const settings = page.getByRole('dialog',{name:'Texto'});
+  await settings.getByRole('button',{name:'Aumentar letra'}).click();
+  await settings.getByRole('button',{name:'Páginas',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('bible-page-flow')).toBeVisible();
+  await expect.poll(saved).toBe('0-14-12');
+  await page.reload();
+  await expect(page.getByTestId('bible-page-flow')).toBeVisible();
+  await page.getByRole('button',{name:'Texto',exact:true}).click();
+  await settings.getByRole('button',{name:'Rolagem contínua',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await expect(paper).toHaveAttribute('data-reader-layout','spreads');
+  await expect(page.locator('#v-0-14-12')).toBeInViewport();
+  await expect.poll(saved).toBe('0-14-12');
 });
 
 test('reads the requested local editions and remembers the chosen version', async ({page}) => {
