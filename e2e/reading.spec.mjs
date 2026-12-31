@@ -604,6 +604,17 @@ test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the
   await expect(paper).toHaveAttribute('data-reader-layout','immersive');
   await expect(page.getByTestId('bible-scroll-flow')).toBeVisible();
   await expect(paper.getByRole('button',{name:'Próxima página'})).toHaveCount(0);
+  const toolbar = page.locator('[data-reader-scroll-toolbar]');
+  const assertToolbar = async () => {
+    await expect(toolbar.getByRole('link',{name:'Voltar',exact:true})).toBeInViewport();
+    await expect(toolbar.getByRole('button',{name:'Ler',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(toolbar.getByRole('button',{name:'Ouvir',exact:true})).toBeInViewport();
+    await expect(toolbar.getByRole('button',{name:'Texto',exact:true})).toBeInViewport();
+    await expect(toolbar.getByRole('link',{name:'Dia anterior',exact:true})).toBeInViewport();
+    await expect(toolbar.getByRole('link',{name:'Próximo dia',exact:true})).toBeInViewport();
+    await expect(toolbar.getByTestId('reader-day')).toBeInViewport();
+  };
+  await assertToolbar();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({path:info.outputPath('reader-mobile-continuous.png'),animations:'disabled'});
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-05']?.read);
@@ -614,6 +625,7 @@ test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the
   });
   await expect.poll(saved).toBe('0-14-12');
   await expect(page.getByTestId('reader-scroll-reference')).toContainText('Gênesis 14:12');
+  await assertToolbar();
   // Height-only changes from the browser chrome do not change the reading mode.
   await page.setViewportSize({width:390,height:750});
   await expect(paper).toHaveAttribute('data-reader-layout','immersive');
@@ -621,6 +633,7 @@ test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the
   for (const [width,height,layout] of [[768,1024,'editorial'],[1024,768,'spreads']]) {
     await page.setViewportSize({width,height});
     await expect(paper).toHaveAttribute('data-reader-layout',layout);
+    await assertToolbar();
     await expect(page.locator('#v-0-14-12')).toBeInViewport();
     await expect.poll(saved).toBe('0-14-12');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from '../agenda/Icons';
+import { ChevronLeft, ChevronRight, ChevronDown } from '../agenda/Icons';
 import { dayLabel } from '../agenda/format';
 import { readerHref } from '../../utils/readerNavigation';
 
@@ -12,10 +12,16 @@ function DayLink({ day, planId, label, direction }) {
     : <button type="button" disabled aria-label={label} className={`${action} opacity-40`}>{content}</button>;
 }
 
-export default function ReadingDayNavigation({ day, planId, adjacent, s, r }) {
+export default function ReadingDayNavigation({ day, planId, adjacent, s, r, reference, controlsOpen, onToggleControls }) {
   return <nav aria-label={r.dayNavigation} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
     <DayLink day={adjacent.previous} planId={planId} label={r.previousDay} direction="previous" />
-    <div className="text-center text-sm font-bold text-muted" data-testid="reader-day">{dayLabel(day.date, s)}</div>
+    {onToggleControls ? <button type="button" aria-expanded={controlsOpen} onClick={onToggleControls}
+      className="min-h-11 min-w-0 rounded-xl px-1 flex flex-col items-center justify-center text-center text-muted hover:bg-soft">
+      <span className="text-sm font-bold" data-testid="reader-day">{dayLabel(day.date, s)}</span>
+      <span data-testid="reader-scroll-reference" className="max-w-full min-w-0 flex items-center gap-1 text-xs font-semibold text-accent">
+        <span className="truncate">{reference}</span><ChevronDown size={14} className="flex-none" />
+      </span>
+    </button> : <div className="text-center text-sm font-bold text-muted" data-testid="reader-day">{dayLabel(day.date, s)}</div>}
     <DayLink day={adjacent.next} planId={planId} label={r.nextDay} direction="next" />
   </nav>;
 }

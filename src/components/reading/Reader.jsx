@@ -9,7 +9,7 @@ import { readerStart, planDashboardHref } from '../../utils/readerNavigation';
 import { formatPassages, formatPassage } from '../../utils/reading';
 import { getDashboardStrings } from '../../i18n/readingDashboardStrings';
 import { dayLabel } from '../agenda/format';
-import { ChevronLeft, ChevronDown, ExternalLink, Play } from '../agenda/Icons';
+import { ChevronLeft, ExternalLink } from '../agenda/Icons';
 import BiblePages from './BiblePages';
 import BibleScroll from './BibleScroll';
 import useReaderLayout from '../../hooks/useReaderLayout';
@@ -266,30 +266,29 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       data-reader-active-scroll={activeScroll}
       className={`${mode === 'read' ? 'max-w-[1280px] px-2 sm:px-3 lg:px-7 pt-2 pb-6 gap-2 lg:pt-3 lg:pb-8 lg:gap-3' : 'max-w-[720px] px-4 lg:px-7 flex-1 pt-3 pb-6 gap-3'} w-full mx-auto flex flex-col overflow-x-clip`}
     >
-      {activeScroll ? <div data-reader-scroll-toolbar className="sticky top-0 z-20 bg-[var(--paper)] text-[var(--text)] border-b border-[var(--edge)] pt-[env(safe-area-inset-top)]">
-        <div className="flex items-center gap-2 min-h-11 px-1">
-          <a href={planDashboardHref(planId)} aria-label={r.back} className="min-w-11 h-11 flex items-center justify-center text-[var(--num)]"><ChevronLeft size={22} /></a>
-          <button type="button" data-testid="reader-scroll-reference" aria-expanded={readerControlsOpen} onClick={() => setReaderControlsOpen(!readerControlsOpen)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-1 font-display font-bold text-base"><span className="truncate">{reference}</span><ChevronDown size={14} className="flex-none" /></button>
-          {canListen && <button type="button" aria-label={r.modeListen} onClick={() => switchMode('listen')} className="min-w-11 h-11 flex items-center justify-center text-[var(--num)]"><Play size={18}/></button>}
-          <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className="min-w-11 h-11 font-bold text-[var(--num)]">Aa</button>
+      <div {...(activeScroll ? {'data-reader-scroll-toolbar': true} : {})}
+        className={activeScroll ? 'sticky top-0 z-20 bg-ground border-b border-line pt-[env(safe-area-inset-top)] pb-1 flex flex-col gap-2' : 'contents'}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+          <a href={planDashboardHref(planId)} aria-label={r.back} className="justify-self-start min-w-11 h-11 pr-2 flex items-center gap-0.5 font-semibold text-muted">
+            <ChevronLeft size={22} />
+            <span className="hidden sm:inline">{r.back}</span>
+          </a>
+          {(canListen || mode === 'listen') ? <ModeSwitch mode={mode} onChange={switchMode} r={r} /> : <span />}
+          <div className="justify-self-end">
+            {chapters && mode === 'read' && (
+              <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className={control}>Aa</button>
+            )}
+          </div>
         </div>
-        {readerControlsOpen && <div className="border-t border-[var(--edge)] flex flex-col gap-2 p-2">
-          <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />
-          {readerTools(`${anchorBook}-${anchorChapter}`)}
-        </div>}
-        <div role="progressbar" aria-label={r.readingPosition} aria-valuemin={0} aria-valuemax={100} aria-valuenow={positionPercent} className="h-1 bg-[var(--mark)]"><div className="h-full bg-[var(--num)]" style={{width:`${positionPercent}%`}} /></div>
-      </div> : <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <a href={planDashboardHref(planId)} aria-label={r.back} className="justify-self-start min-w-11 h-11 pr-2 flex items-center gap-0.5 font-semibold text-muted">
-          <ChevronLeft size={22} />
-          <span className="hidden sm:inline">{r.back}</span>
-        </a>
-        {(canListen || mode === 'listen') ? <ModeSwitch mode={mode} onChange={switchMode} r={r} /> : <span />}
-        <div className="justify-self-end">
-          {chapters && mode === 'read' && (
-            <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className={control}>Aa</button>
-          )}
-        </div>
-      </div>}
+        {activeScroll && <>
+          <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r}
+            reference={reference} controlsOpen={readerControlsOpen} onToggleControls={() => setReaderControlsOpen(open => !open)} />
+          {readerControlsOpen && <div className="border-t border-line flex flex-col gap-2 p-2">
+            {readerTools(`${anchorBook}-${anchorChapter}`)}
+          </div>}
+          <div role="progressbar" aria-label={r.readingPosition} aria-valuemin={0} aria-valuemax={100} aria-valuenow={positionPercent} className="h-1 bg-[var(--mark)]"><div className="h-full bg-accent" style={{width:`${positionPercent}%`}} /></div>
+        </>}
+      </div>
 
       {fallbackFrom && <p role="status" className="text-center text-xs text-muted">{r.versionFallback(fallbackFrom, text?.name)}</p>}
       {halfVerse && <p className="text-center text-xs text-muted">{d.halfVerseNote}</p>}
@@ -323,7 +322,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       {/* The text stays mounted, so the person's page is kept while the player is shown */}
       <div className={`${mode === 'read' || (!chapters && (!text || failed)) ? 'flex' : 'hidden'} flex-col gap-2 lg:gap-3 ${wasListening ? 'motion-safe:animate-from-left' : ''}`}>
 
-      <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />
+      {!activeScroll && <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />}
 
       {!chapters && versions.length > 0 && <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />}
       {!chapters && <h2 className="font-display text-[24px] font-bold">{formatPassages(day.passages, bibleBooks, language)}</h2>}
