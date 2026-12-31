@@ -20,8 +20,9 @@ Prefer the existing component where its contract fits. The components below foll
 
 | ReadingDayNavigation | `src/components/reading/ReadingDayNavigation.jsx` | Date and previous/next day links, separate from page navigation |
 | Reader / BiblePages | `src/components/reading/Reader.jsx`, `BiblePages.jsx` | Open-Bible page, large chapter drop cap, responsive paginated columns |
+| BibleScroll | `src/components/reading/BibleScroll.jsx` | Continuous single-column or vertically stacked two-column spreads, saved verse anchor |
 | ListenView / VerseFollow | `src/components/reading/Player.jsx`, `VerseFollow.jsx` | Original chapter cover, playback controls and synchronized verse |
 | ModeSwitch / VersionSelect | `src/components/reading/ModeSwitch.jsx`, `VersionSelect.jsx` | Blue segmented mode switch and theme-aware native selector; version names use acronym - full name when available, including the selected version |
-| TextSettings | `src/components/reading/TextSettings.jsx` | Native modal bottom sheet; size, spacing and theme controls |
+| TextSettings | `src/components/reading/TextSettings.jsx` | Native modal bottom sheet; size, spacing, theme and reading-navigation controls |
 
 The new domain-neutral primitives are available to both tabs. Existing Agenda-specific cards/filters are not migrated in this change, to protect the user's approved Agenda. A later parity-tested migration may consolidate them; do not couple reading logic into Agenda or modify Agenda during a reading task.

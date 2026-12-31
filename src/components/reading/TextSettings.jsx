@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { LINES, SIZES, THEMES } from '../../utils/textSettings';
+import { READER_MODES } from '../../utils/readerLayout';
 
 const option = on => `min-h-11 px-2 py-2 rounded-xl border font-bold text-sm disabled:opacity-30 ${on ? 'border-accent bg-accent-tint text-accent' : 'border-line bg-white hover:border-muted'}`;
 
@@ -34,6 +35,12 @@ const TextSettings = ({ settings, onChange, onClose, r }) => {
           <h3 className="font-bold text-sm">{r.background}</h3>
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(THEMES).map(([theme, palette], i) => <button key={theme} type="button" aria-pressed={settings.theme === theme} onClick={() => onChange({ theme })} className={`${option(settings.theme === theme)} flex flex-col gap-1 items-stretch`}><span aria-hidden="true" className="rounded-md border h-8 flex items-center justify-center font-display text-lg" style={{background:palette['--paper'],color:palette['--text'],borderColor:palette['--edge']}}>Aa</span><span>{r.themes[i]}</span></button>)}
+          </div>
+        </section>
+        <section className="border-t border-line pt-3 flex flex-col gap-2" aria-label={r.readingLayout}>
+          <h3 className="font-bold text-sm">{r.readingLayout}</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {READER_MODES.map((mode, i) => <button key={mode} type="button" aria-pressed={settings.mode === mode} onClick={() => onChange({ mode })} className={option(settings.mode === mode)}>{r.readingLayouts[i]}</button>)}
           </div>
         </section>
         <button type="button" onClick={onClose} className="h-12 rounded-xl bg-accent hover:bg-accent-dark text-white font-bold">{r.close}</button>
