@@ -33,3 +33,5 @@
 - [ ] Reader/footer separation: verify 24px on phone/tablet and 32px on desktop between the paper and institutional footer, without changing paper height or pagination; responsive browser assertion added.
 
 - [ ] Automatic/explicit reader modes: check phone and tablet rotation, sticky compact controls, vertical scroll saving a real verse, no phantom page turns on toolbar changes, theme and font changes preserving anchor, local preference reload, no duplicate verse or overflow, and completion/day links. Automated coverage added; physical iOS/Android tablet/phone checks pending. Existing fixed-height and swipe checks explicitly select Pages mode.
+
+- [ ] Continuous reader toolbar: verify Back, segmented Read/Listen, Aa, current date and previous/next day controls are immediately visible and remain reachable after scrolling on phones and both tablet orientations, without opening a disclosure. Browser assertions cover these controls and the existing reading anchor.
