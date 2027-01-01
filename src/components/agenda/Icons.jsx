@@ -33,6 +33,7 @@ export const Video = make(<><rect x="2" y="6" width="14" height="12" rx="2" /><p
 export const Heart = make(<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />);
 export const ClipboardCheck = make(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 14l2 2 4-4" /></>);
 export const ExternalLink = make(<path d="M7 17L17 7M9 7h8v8" />);
+export const Headphones = make(<><path d="M3 14v-2a9 9 0 0 1 18 0v2" /><rect x="3" y="13" width="5" height="8" rx="2" /><rect x="16" y="13" width="5" height="8" rx="2" /></>);
 export const TextLines = make(<path d="M4 6h16M4 12h16M4 18h10" />);
 
 export const Play = ({ size = 18, className = '' }) => (

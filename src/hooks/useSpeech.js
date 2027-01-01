@@ -82,6 +82,25 @@ export const useSpeech = (texts, voiceLang) => {
     next(start, from);
   };
 
+  const pause = () => {
+    if (!playing) return;
+    stop();
+    if (index !== null && position !== null) offset.current = wordStart(texts[index], Math.min(position, texts[index].length));
+    setSeconds(offset.current / (pace * rate));
+    setPlaying(false);
+  };
+  const seek = time => {
+    if (!texts.length) return;
+    const lengths = texts.map(t => t.length);
+    const cps = pace * rate;
+    const target = locate(lengths, time, cps);
+    const from = wordStart(texts[target.index], target.offset);
+    if (playing) return speakFrom(target.index, rate, from);
+    offset.current = from;
+    setIndex(target.index);
+    setPosition(from);
+    setSeconds(from / cps);
+  };
   return {
     index,
     playing,
@@ -90,9 +109,7 @@ export const useSpeech = (texts, voiceLang) => {
     rate,
     toggle: () => {
       if (!playing) return speakFrom(index ?? 0, rate, offset.current);
-      stop();
-      setSeconds(offset.current / (pace * rate));
-      setPlaying(false);
+      pause();
     },
     playFrom: (i) => speakFrom(i, rate),
     // Sets where listening will start, without speaking
@@ -107,17 +124,9 @@ export const useSpeech = (texts, voiceLang) => {
       if (playing) speakFrom(index ?? 0, speed, offset.current);
       else setSeconds(offset.current / (pace * speed));
     },
-    // Jumps by an estimated number of seconds, landing on the start of a word
-    skip: (delta) => {
-      const lengths = texts.map((t) => t.length);
-      const cps = pace * rate;
-      const target = locate(lengths, speechProgress(lengths, index, seconds, cps).elapsed + delta, cps);
-      const from = wordStart(texts[target.index], target.offset);
-      if (playing) return speakFrom(target.index, rate, from);
-      offset.current = from;
-      setIndex(target.index);
-      setPosition(from);
-      setSeconds(from / cps);
-    },
+    pause,
+    seek,
+    // Jumps by an estimated number of seconds, landing on the start of a word.
+    skip: delta => seek(speechProgress(texts.map(t => t.length), index, seconds, pace * rate).elapsed + delta),
   };
 };

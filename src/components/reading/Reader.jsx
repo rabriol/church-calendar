@@ -8,19 +8,16 @@ import { chaptersOf, chapterUnits, selectChapterVerses, isChapterDone, whatsappU
 import { readerStart, planDashboardHref, requiresTimedResume } from '../../utils/readerNavigation';
 import { formatPassages, formatPassage } from '../../utils/reading';
 import { getDashboardStrings } from '../../i18n/readingDashboardStrings';
-import { dayLabel } from '../agenda/format';
-import { ChevronLeft, ExternalLink } from '../agenda/Icons';
+import { ChevronLeft, ExternalLink, Headphones } from '../agenda/Icons';
 import BiblePages from './BiblePages';
 import BibleScroll from './BibleScroll';
 import useReaderLayout from '../../hooks/useReaderLayout';
-import ModeSwitch from './ModeSwitch';
-import { ListenView } from './Player';
+import { AudioDock } from './Player';
 import { loadSettings, saveSettings, THEMES } from '../../utils/textSettings';
 import TextSettings from './TextSettings';
 import VersionSelect from './VersionSelect';
 import ReadingDayNavigation from './ReadingDayNavigation';
 import { hasYouVersion, loadPassages } from '../../utils/youversion';
-import { spokenVerses } from '../../utils/verseFollow';
 import { publicAudioAvailable } from '../../utils/publicAudio';
 
 const loadChapters = async (day, text) => {
@@ -58,7 +55,7 @@ const BibleCredit = ({text, copyright, r}) => text && <>
 </>;
 
 // Text and audio of one day. Remounted when the day or the language changes.
-const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, onToggle, onToggleChapter, s, r, language, text, versions, onVersion, onDiscoverVersions, onUnavailable, fallbackFrom }) => {
+const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, onAudioOpen, onToggle, onToggleChapter, s, r, language, text, versions, onVersion, onDiscoverVersions, onUnavailable, fallbackFrom }) => {
   const d = getDashboardStrings(language);
   const [chapters, setChapters] = useState(null);
   const [copyright, setCopyright] = useState('');
@@ -70,9 +67,13 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const pages = useRef(null);
   const previousLayout = useRef(layout);
   const [shared, setShared] = useState(null);
-  const [mode, setMode] = useState(startMode === 'listen' ? 'listen' : 'read');
-  // True once the person has been to the player, so only then the text slides back in
+  // Legacy /ouvir links open the dock, never an alternative text-free page.
+  const [audioOpen, setAudioOpen] = useState(startMode === 'listen');
   const [wasListening, setWasListening] = useState(startMode === 'listen');
+  const [audioSpace, setAudioSpace] = useState(0);
+  const dock = useRef(null);
+  const audioButton = useRef(null);
+  const main = useRef(null);
   const pendingPlay = useRef(null);
   const swipeFrom = useRef(null);
   const [savedPosition] = useState(() => loadPosition(day.date, planId));
@@ -81,8 +82,8 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const [visibleAnchor, setVisibleAnchor] = useState(initial.readAt);
   const [requireTimed, setRequireTimed] = useState(() => requiresTimedResume(initial, savedPosition));
   const restored = useRef(false);
-  // Restoring the audio position must not turn the page away from the reading position
-  const keepPage = useRef(false);
+  const audioTarget = useRef(initial.audioAt);
+  const followSeek = useRef(false);
 
   useEffect(() => {
     if (!text) return undefined;
@@ -115,17 +116,16 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       ]),
     [chapters, language]
   );
-  const deviceVerses = useMemo(() => spokenVerses(spoken), [spoken]);
   const device = useSpeech(spoken.map((x) => x.text), text?.voice);
   // Recorded narration where YouVersion has it; the device voice covers the rest and any failure
-  const audioRequested = mode === 'listen' || wasListening;
+  const audioRequested = audioOpen || wasListening;
   const publicAvailable = publicAudioAvailable(language, text?.id, chaptersOf(day));
   const narration = useNarration(language, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters), requireTimed);
   const recorded = narration.status === 'ready' && Boolean(chapters);
   const speech = recorded ? narration : device;
   const current = speech.index === null ? null : spoken[speech.index]?.id;
   const continuous = layout !== 'pages';
-  const activeScroll = continuous && mode === 'read' && Boolean(chapters);
+  const activeScroll = continuous && Boolean(chapters);
   const Surface = continuous ? BibleScroll : BiblePages;
   const rememberAnchor = id => {
     if (!id) return;
@@ -137,13 +137,31 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   // Open the planned passage immediately; audio loading must not delay the reading position.
   useLayoutEffect(() => {
     if (!chapters) return;
-    if (layout === 'pages' && previousLayout.current !== 'pages' && mode === 'read') window.scrollTo(0, 0);
+    if (layout === 'pages' && previousLayout.current !== 'pages') window.scrollTo(0, 0);
     previousLayout.current = layout;
     pages.current?.goTo(anchor.current);
-  }, [chapters, layout, mode]);
+  }, [chapters, layout]);
+
+  // Resize the paper only while the dock is present, and reserve its measured
+  // footprint at the document bottom so that it cannot obscure scripture,
+  // narration credits or the institutional footer.
+  useLayoutEffect(() => {
+    if (!audioOpen || !dock.current) { setAudioSpace(0); return; }
+    const node = dock.current;
+    const shell = main.current?.closest('[data-reading-shell]');
+    const fit = () => {
+      const height = Math.ceil(node.getBoundingClientRect().height);
+      setAudioSpace(height);
+      shell?.style.setProperty('--reader-audio-space', `${height}px`);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    return () => { observer.disconnect(); shell?.style.removeProperty('--reader-audio-space'); };
+  }, [audioOpen]);
 
   useEffect(() => {
-    if (!audioRequested || !spoken.length || narration.status === 'loading') return;
+    if (!audioOpen || !spoken.length || narration.status === 'loading') return;
     if (pendingPlay.current !== null) {
       const index = pendingPlay.current;
       pendingPlay.current = null;
@@ -153,56 +171,65 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     }
     if (restored.current) return;
     restored.current = true;
-    if (recorded && narration.chapterOnly && !startChapter && !isRead &&
-        savedPosition.audioRecording?.source === narration.sourceId &&
+    if (recorded && narration.chapterOnly && audioTarget.current === initial.audioAt &&
+        !startChapter && !isRead && savedPosition.audioRecording?.source === narration.sourceId &&
         Number.isFinite(savedPosition.audioRecording?.elapsed)) {
-      keepPage.current = true;
       narration.restoreTime(savedPosition.audioRecording.elapsed);
       return;
     }
-    const index = spoken.findIndex((x) => x.id === initial.audioAt);
-    if (index > 0) {
-      keepPage.current = true;
-      speech.moveTo(index);
-    }
+    const index = spoken.findIndex(x => x.id === audioTarget.current);
+    if (index >= 0 && (recorded || canSpeak)) speech.moveTo(index);
   });
 
+  // A real timed verse or the device's current spoken verse can follow in the
+  // same paper. Merely opening/restoring a paused player must not move the text.
   useEffect(() => {
-    if (!current) return;
-    if (keepPage.current) {
-      keepPage.current = false;
-      return;
-    }
+    if (!audioOpen || !current || (!speech.playing && !followSeek.current)) return;
+    followSeek.current = false;
     if (!(recorded && narration.chapterOnly)) savePosition(day.date, { audio: current, audioRecording: null }, planId);
-    goTo(current);
-  }, [current, day.date, planId]);
+    // Chapter-only audio has no verse timing: follow only a changed chapter.
+    if (!recorded || !narration.chapterOnly || anchor.current?.split('-').slice(0, 2).join('-') !== current) goTo(current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, speech.playing, audioOpen, day.date, planId]);
 
-  // A chapter-only recording has real time offsets but no verse markers.
-  // Save elapsed seconds separately, without inventing a precise verse.
   const elapsedBucket = Math.floor(narration.progress.elapsed / 5);
   useEffect(() => {
-    if (!recorded || !narration.chapterOnly || !narration.started || !current) return;
+    if (!audioOpen || !recorded || !narration.chapterOnly || !narration.started || !current) return;
     savePosition(day.date, { audio: current, audioRecording: { source: narration.sourceId, elapsed: narration.progress.elapsed } }, planId);
-    // Persist at most every five seconds (and at chapter changes/pause).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recorded, narration.chapterOnly, narration.sourceId, narration.started, current, elapsedBucket, narration.playing, day.date, planId]);
+  }, [audioOpen, recorded, narration.chapterOnly, narration.sourceId, narration.started, current, elapsedBucket, narration.playing, day.date, planId]);
 
-  const switchMode = (next) => {
-    if (next === mode) return;
-    setMode(next);
+  const openAudio = chapter => {
+    if (audioOpen) return;
+    const previousChapter = (current || audioTarget.current)?.split('-').slice(0, 2).join('-');
+    if (chapter && chapter !== previousChapter) {
+      audioTarget.current = chapter;
+      restored.current = false;
+      setRequireTimed(false);
+    }
     setShared(null);
-    setSettingsOpen(false);
-    if (next === 'listen') setWasListening(true);
-    else pendingPlay.current = null;
-    window.scrollTo(0, 0);
+    setWasListening(true);
+    setAudioOpen(true);
+    onAudioOpen?.(true);
+  };
+  const closeAudio = () => {
+    pendingPlay.current = null;
+    followSeek.current = false;
+    if (recorded && narration.chapterOnly && narration.started && current)
+      savePosition(day.date, { audio: current, audioRecording: { source: narration.sourceId, elapsed: narration.progress.elapsed } }, planId);
+    narration.pause();
+    device.pause();
+    setAudioOpen(false);
+    onAudioOpen?.(false);
+    audioButton.current?.focus({ preventScroll: true });
   };
 
-  // Back on the text while the voice is playing: open the page it is on
-  useLayoutEffect(() => {
-    if (mode === 'read' && speech.playing) goTo(current);
-    // Only a change of mode moves the page
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  // Seek in the full day's audio timeline (recorded or estimated device voice).
+  const seekAudio = seconds => {
+    if (!(recorded || canSpeak) || !speech.progress.total) return;
+    followSeek.current = true;
+    speech.seek(Math.max(0, Math.min(seconds, speech.progress.total)));
+  };
 
   const halfVerse = day.passages.some(p => p.fromPart || p.toPart);
   const canListen = Boolean(chapters && (recorded || canSpeak || hasYouVersion || publicAvailable));
@@ -210,15 +237,13 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const playingItem = spoken[speech.index ?? 0];
   const firstChapter = chaptersOf(day)[0];
   const [playingBook, playingChapter] = (playingItem?.id || `${firstChapter.book}-${firstChapter.chapter}`).split('-').map(Number);
-  const playingName = bibleBooks[recorded ? narration.book : playingBook].names[language];
-  // A chapter's spoken title is not a verse: show the verse that follows it
-  const onTitle = playingItem?.id.split('-').length === 2;
-  const verseItem = onTitle ? spoken[(speech.index ?? 0) + 1] : playingItem;
+  const playingName = bibleBooks[recorded && narration.book != null ? narration.book : playingBook].names[language];
+  const activeVerse = audioOpen && current?.split('-').length === 3 && !(recorded && narration.chapterOnly) ? current : null;
   const passageVerses = spoken.filter(item => item.id.split('-').length === 3);
   const anchorIndex = passageVerses.findIndex(item => item.id === visibleAnchor || item.id.startsWith(`${visibleAnchor}-`));
   const positionPercent = passageVerses.length > 1 ? Math.round(Math.max(0, anchorIndex) / (passageVerses.length - 1) * 100) : 0;
 
-  // A sideways swipe turns the page while reading, and leaves the player while listening
+  // A sideways swipe turns the page; the dock never replaces the paper.
   const swipe = {
     start: (event) => {
       swipeFrom.current = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null;
@@ -248,13 +273,25 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     pages.current?.goTo(id);
   };
 
-  const readerTools = chapter => <div className="flex flex-wrap gap-2 max-w-full">
-    <select aria-label={r.chapterSelection} value={chapter} onChange={event => selectChapter(event.target.value)}
-      className="max-w-full min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate">
-      {chapterUnits(day).map(c => <option key={`${c.book}-${c.chapter}`} value={`${c.book}-${c.chapter}`}>{bibleBooks[c.book].names[language]} {c.chapter}</option>)}
-    </select>
-    <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />
+  const readerTools = chapter => <div className="flex flex-none items-center gap-1 sm:gap-2">
+    <div className="relative w-[59px] sm:w-[124px] h-11 flex items-center justify-between gap-1 px-2 rounded-xl border border-[var(--edge)] text-[var(--num)] text-[13px] font-bold focus-within:ring-2 focus-within:ring-accent">
+      <span aria-hidden="true" className="min-w-0 truncate"><span className="hidden sm:inline">{bibleBooks[Number(chapter?.split('-')[0])]?.names[language]} </span>{chapter?.split('-')[1]}</span>
+      <svg aria-hidden="true" className="flex-none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6"/></svg>
+      <select aria-label={r.chapterSelection} value={chapter} onChange={event => selectChapter(event.target.value)}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base">
+        {chapterUnits(day).map(c => <option key={`${c.book}-${c.chapter}`} value={`${c.book}-${c.chapter}`}>{bibleBooks[c.book].names[language]} {c.chapter}</option>)}
+      </select>
+    </div>
+    <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} compact />
   </div>;
+
+  const audioAction = chapter => canListen || audioOpen ? <button
+    ref={audioButton} type="button" data-testid="reader-audio-toggle"
+    aria-label={audioOpen ? r.closeAudio : r.openAudio} aria-expanded={audioOpen}
+    onClick={() => audioOpen ? closeAudio() : openAudio(chapter)}
+    className={`w-11 h-11 flex-none rounded-xl flex items-center justify-center ${audioOpen ? 'bg-[var(--mark)] text-[var(--num)]' : 'text-[var(--text)] opacity-60 hover:opacity-100'}`}>
+      <Headphones size={23} />
+    </button> : null;
 
   const sharedVerse = shared && (() => {
     const [book, chapter, n] = shared.split('-').map(Number);
@@ -264,20 +301,21 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
 
   return (
     <main
+      ref={main}
       style={THEMES[settings.theme]}
       data-reader-active-scroll={activeScroll}
-      className={`${mode === 'read' ? 'max-w-[1280px] px-2 sm:px-3 lg:px-7 pt-2 pb-6 gap-2 lg:pt-3 lg:pb-8 lg:gap-3' : 'max-w-[720px] px-4 lg:px-7 flex-1 pt-3 pb-6 gap-3'} w-full mx-auto flex flex-col overflow-x-clip`}
+      className="max-w-[1280px] px-2 sm:px-3 lg:px-7 pt-2 pb-6 gap-2 lg:pt-3 lg:pb-8 lg:gap-3 w-full mx-auto flex flex-col overflow-x-clip"
     >
       <div {...(activeScroll ? {'data-reader-scroll-toolbar': true} : {})}
         className={activeScroll ? 'sticky top-0 z-20 bg-ground border-b border-line pt-[env(safe-area-inset-top)] pb-1 flex flex-col gap-2' : 'contents'}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
           <a href={planDashboardHref(planId)} aria-label={r.back} className="justify-self-start min-w-11 h-11 pr-2 flex items-center gap-0.5 font-semibold text-muted">
             <ChevronLeft size={22} />
-            <span className="hidden sm:inline">{r.back}</span>
+            <span className="inline">{r.back}</span>
           </a>
-          {(canListen || mode === 'listen') ? <ModeSwitch mode={mode} onChange={switchMode} r={r} /> : <span />}
+          <span className="font-display font-bold text-center">{r.readerTitle}</span>
           <div className="justify-self-end">
-            {chapters && mode === 'read' && (
+            {chapters && (
               <button type="button" aria-label={r.textSettings} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className={control}>Aa</button>
             )}
           </div>
@@ -290,36 +328,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
 
       {fallbackFrom && <p role="status" className="text-center text-xs text-muted">{r.versionFallback(fallbackFrom, text?.name)}</p>}
       {halfVerse && <p className="text-center text-xs text-muted">{d.halfVerseNote}</p>}
-      {mode === 'listen' && (
-        <div
-          onTouchStart={swipe.start}
-          onTouchEnd={(event) => swipe.end(event) === -1 && switchMode('read')}
-          className="motion-safe:animate-from-right flex flex-col gap-4 w-full max-w-[460px] mx-auto"
-        >
-          <span className="text-center text-xs font-bold tracking-wider uppercase text-muted">{dayLabel(day.date, s)}</span>
-          <ListenView
-            speech={speech}
-            disabled={audioLoading || !(recorded || canSpeak)}
-            book={playingName}
-            chapter={recorded ? narration.chapter : playingChapter}
-            verseNumber={recorded ? narration.verseNumber : verseItem?.id.split('-')[2]}
-            verses={recorded ? narration.verses : deviceVerses}
-            activeVerseId={recorded ? `${narration.book}-${narration.chapter}-${narration.verseNumber}` : verseItem?.id}
-            position={recorded ? narration.position : onTitle ? null : speech.position}
-            exact={recorded}
-            chapterOnly={recorded && narration.chapterOnly}
-            completionAction={<button type="button" aria-pressed={isRead} onClick={() => onToggle(day.date)} className={`min-h-11 w-full max-w-[260px] rounded-xl px-3 font-bold text-sm ${isRead ? 'bg-give-tint text-give' : 'border border-line bg-white text-accent hover:border-muted'}`}>
-              {isRead ? r.unmark : r.markRead}
-            </button>}
-            r={r}
-          />
-          {audioLoading && <p role="status" className="text-center text-xs text-muted">{r.loadingAudio}</p>}
-        </div>
-      )}
-
-      {/* The text stays mounted, so the person's page is kept while the player is shown */}
-      <div className={`${mode === 'read' || (!chapters && (!text || failed)) ? 'flex' : 'hidden'} flex-col gap-2 lg:gap-3 ${wasListening ? 'motion-safe:animate-from-left' : ''}`}>
-
+      <div className="flex flex-col gap-2 lg:gap-3">
       {!activeScroll && <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />}
 
       {!chapters && versions.length > 0 && <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />}
@@ -359,10 +368,10 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       {chapters && (
         <Surface
           ref={pages}
-          layout={layout} dimensions={dimensions} settings={settings} active={mode === 'read'} anchorId={visibleAnchor}
+          layout={layout} dimensions={dimensions} settings={settings} active={true} anchorId={visibleAnchor}
           head={formatPassages(day.passages, bibleBooks, language)}
           initialChapter={initial.chapter}
-          tools={readerTools}
+          tools={readerTools} audioAction={audioAction} audioSpace={audioSpace}
           layoutKey={`${settings.size}-${settings.lines}`}
           onPage={(verse) => {
             setShared(null);
@@ -403,6 +412,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                       role="button"
                       tabIndex={0}
                       aria-pressed={shared === id}
+                      aria-current={activeVerse === id ? 'true' : undefined}
                       onClick={select}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
@@ -410,7 +420,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                           select();
                         }
                       }}
-                      className={`block py-0.5 rounded cursor-pointer ${current === id || shared === id ? 'bg-[var(--mark)]' : ''}`}
+                      className={`block py-0.5 rounded cursor-pointer ${activeVerse === id || shared === id ? 'bg-[var(--mark)]' : ''}`}
                     >
                       <sup className="text-[0.62em] font-bold text-[var(--num)] mr-1">{n}</sup>
                       {verse}
@@ -456,12 +466,13 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
 
       </div>
 
-      {mode === 'listen' && (
+      {audioOpen && (
         <footer data-testid="narration-credits" className="mt-auto pt-8 w-full text-center text-xs leading-relaxed text-muted break-words">
           <div className="border-t border-line pt-4 flex flex-col gap-2">
             {recorded ? <>
               <p className="font-semibold">{r.narrationNote} {narration.title}.</p>
               <p>{narration.credit}</p>
+              {narration.chapterOnly && <p>{r.chapterAudioNote}</p>}
               {narration.source && <a className="underline" href={narration.source} target="_blank" rel="noopener noreferrer">{r.source}</a>}
               {narration.terms && <a className="underline" href={narration.terms} target="_blank" rel="noopener noreferrer">{r.audioTerms}</a>}
             </> : <>{!audioLoading && <p>{r.voiceNote}</p>}<p><BibleCredit text={text} copyright={copyright} r={r} /></p></>}
@@ -469,8 +480,18 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
         </footer>
       )}
 
-      {sharedVerse && mode === 'read' && (
-        <div className="fixed bottom-3 inset-x-3 z-30 max-w-[460px] mx-auto rounded-2xl bg-white text-ink border border-line shadow-lg p-3 flex flex-col gap-2">
+      {audioOpen && <AudioDock panelRef={dock} speech={speech}
+        book={playingName} chapter={recorded ? narration.chapter : playingChapter}
+        verseNumber={activeVerse?.split('-')[2]} source={recorded ? narration.title : r.voiceNote}
+        sourceUrl={recorded ? narration.source : undefined} termsUrl={recorded ? narration.terms : undefined}
+        chapterOnly={recorded && narration.chapterOnly} exact={recorded} loading={audioLoading} disabled={audioLoading || !(recorded || canSpeak)}
+        onSeek={seekAudio} onClose={closeAudio} r={r}
+        completionAction={<button type="button" aria-pressed={isRead} onClick={() => onToggle(day.date)} data-testid="audio-completion"
+          className={`min-h-11 w-full rounded-xl px-3 font-bold text-sm ${isRead ? 'bg-give-tint text-give' : 'border border-line bg-white text-accent'}`}>{isRead ? r.unmark : r.markRead}</button>}
+      />}
+
+      {sharedVerse && (
+        <div style={{bottom: audioSpace + 12}} className="fixed inset-x-3 z-[35] max-w-[460px] mx-auto rounded-2xl bg-white text-ink border border-line shadow-lg p-3 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0"><h3 className="font-display font-bold text-lg">{sharedVerse.reference}</h3><p className="text-xs text-muted truncate">{text.name}</p></div>
             <button type="button" aria-label={r.close} className="w-11 h-11 rounded-xl text-xl font-bold text-muted hover:bg-soft" onClick={() => setShared(null)}>×</button>
@@ -487,13 +508,17 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                     restored.current = false;
                     pendingPlay.current = index;
                     setRequireTimed(true);
-                    if (recorded && narration.playing) narration.toggle();
+                    narration.pause();
+                    device.pause();
                   } else if ((!hasYouVersion || (audioRequested && narration.status !== 'loading')) && (recorded || canSpeak)) {
                     restored.current = true;
                     speech.playFrom(index);
                   }
                   else pendingPlay.current = index;
-                  switchMode('listen');
+                  setWasListening(true);
+                  setAudioOpen(true);
+                  onAudioOpen?.(true);
+                  setShared(null);
                 }}>
                 {r.listenHere}
               </button>
@@ -503,7 +528,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
         </div>
       )}
 
-      {settingsOpen && mode === 'read' && <TextSettings settings={settings} onChange={change} onClose={() => setSettingsOpen(false)} r={r} />}
+      {settingsOpen && <TextSettings settings={settings} onChange={change} onClose={() => setSettingsOpen(false)} r={r} />}
     </main>
   );
 };

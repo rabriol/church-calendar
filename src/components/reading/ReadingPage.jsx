@@ -91,7 +91,7 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
   };
 
   return (
-    <div data-reading-shell className="min-h-screen flex flex-col bg-ground text-ink font-sans text-[15px] leading-[1.45]">
+    <div data-reading-shell className="min-h-screen pb-[var(--reader-audio-space,0px)] flex flex-col bg-ground text-ink font-sans text-[15px] leading-[1.45]">
       <AppHeader language={language} onLanguage={switchLanguage} tab="leitura">
         <h1 className="font-display text-[26px] font-bold leading-tight min-h-11 flex items-center">{r.heading}</h1>
       </AppHeader>
