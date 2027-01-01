@@ -97,7 +97,7 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
       el.currentTime = startAt.current;
     });
     el.addEventListener('pause', () => !el.ended && setPlaying(false));
-    el.addEventListener('playing', () => setPlaying(true));
+    el.addEventListener('playing', () => { if (!el.paused) setPlaying(true); });
     el.addEventListener('error', () => { activeClip.current = null; setPlaying(false); live.current.fail?.(); });
     el.addEventListener('ended', () => { if (activeClip.current) { activeClip.current = null; live.current.next(); } });
     audio.current = el;
@@ -189,6 +189,8 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     verses,
     // Only the verse's start and end are known, so the word is estimated inside it
     position: said && started ? Math.round(said.fraction * verse.length) : null,
+    pause: () => { audio.current?.pause(); setPlaying(false); },
+    seek: seconds => { if (durations.length) seek(Math.max(0, Math.min(seconds, total))); },
     toggle: () => {
       if (playing) {
         audio.current.pause();

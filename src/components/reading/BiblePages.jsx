@@ -8,7 +8,7 @@ const arrow = 'w-14 h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)
 
 // An open Bible: the text flows into columns of the page's height and is turned sideways.
 // `ref` offers goTo(id), with id "book-chapter" or "book-chapter-verse".
-const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onPage, onSwipe, r }) => {
+const BiblePages = ({ ref, head, initialChapter, tools, audioAction, audioSpace = 0, children, layoutKey, onPage, onSwipe, r }) => {
   const frame = useRef(null);
   const flow = useRef(null);
   const page = useRef(0);
@@ -91,11 +91,11 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
     };
   }, [layout]);
 
-  useLayoutEffect(layout, [layout, layoutKey, top]);
+  useLayoutEffect(layout, [layout, layoutKey, top, audioSpace]);
 
   useEffect(() => {
     const onKey = (event) => {
-      if (!frame.current?.offsetParent || document.querySelector('dialog[open]') || event.target.tagName === 'SELECT') return;
+      if (!frame.current?.offsetParent || document.querySelector('dialog[open]') || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName)) return;
       if (event.key === 'ArrowRight') turn(1);
       if (event.key === 'ArrowLeft') turn(-1);
     };
@@ -108,7 +108,7 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
       ref={frame}
       data-testid="bible-pages"
       style={{
-        height: top === null ? 520 : `max(360px, calc(${CSS.supports('height', '100lvh') ? '100lvh' : '100vh'} - ${top + 4}px))`,
+        height: top === null ? 520 : `max(360px, calc(${CSS.supports('height', '100lvh') ? '100lvh' : '100vh'} - ${top + 4 + audioSpace}px))`,
       }}
       onTouchStart={(event) => onSwipe.start(event)}
       onTouchCancel={onSwipe.cancel}
@@ -118,11 +118,10 @@ const BiblePages = ({ ref, head, initialChapter, tools, children, layoutKey, onP
       }}
       className="flex flex-col rounded-2xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--text)] [touch-action:pan-y_pinch-zoom] [-webkit-text-size-adjust:100%] [text-size-adjust:100%] px-3 sm:px-5 lg:px-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--edge)] pt-2 pb-2 mb-2 lg:pt-3 lg:pb-2 lg:mb-3 flex-none">
-        <div className="flex-1 min-w-[140px]">
-          <h2 className="font-display text-[24px] lg:text-[28px] font-bold leading-tight break-words">{head}</h2>
-        </div>
+      <div className="flex items-center gap-1 sm:gap-2 border-b border-[var(--edge)] pt-2 pb-2 mb-2 lg:pt-3 lg:mb-3 flex-none">
+        <h2 className="flex-1 min-w-0 font-display text-[20px] sm:text-[24px] lg:text-[28px] font-bold leading-tight break-words">{head}</h2>
         {tools(view.chapter)}
+        {audioAction(view.chapter)}
       </div>
       <div className="flex-1 min-h-0 overflow-clip">
         <div

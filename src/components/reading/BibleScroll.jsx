@@ -31,7 +31,7 @@ function Spreads({ children, dimensions, settings }) {
   });
 }
 
-export default function BibleScroll({ ref, head, initialChapter, tools, children, layout, layoutKey, dimensions, settings, active, onPage, anchorId }) {
+export default function BibleScroll({ ref, head, initialChapter, tools, audioAction, children, layout, layoutKey, dimensions, settings, active, onPage, anchorId }) {
   const frame = useRef(null);
   const anchor = useRef(null);
   const lastY = useRef(0);
@@ -88,7 +88,7 @@ export default function BibleScroll({ ref, head, initialChapter, tools, children
         // column then right); do not infer that text in both columns was read.
         const first = nodes.find(node => {
           const rect = node.getBoundingClientRect();
-          return rect.bottom > line && rect.top < window.innerHeight;
+          return rect.bottom > line && rect.top < (document.querySelector('[data-testid=audio-dock]')?.getBoundingClientRect().top ?? window.innerHeight);
         });
         if (!first || first.dataset.verse === anchor.current) return;
         anchor.current = first.dataset.verse;
@@ -104,9 +104,10 @@ export default function BibleScroll({ ref, head, initialChapter, tools, children
 
   return <div ref={frame} data-testid="bible-pages" data-reader-layout={layout}
     className={`w-full mx-auto bg-[var(--paper)] text-[var(--text)] border-[var(--edge)] [-webkit-text-size-adjust:100%] [text-size-adjust:100%] ${layout === 'immersive' ? 'px-3 py-3' : 'rounded-2xl border px-5 py-3 lg:px-8'} ${layout === 'editorial' ? 'max-w-[740px]' : ''}`}>
-    <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--edge)] pb-3 mb-4">
-      <h2 className="font-display text-[24px] lg:text-[28px] font-bold leading-tight break-words flex-1 min-w-[140px]">{head}</h2>
+    <div className="flex items-center gap-1 sm:gap-2 border-b border-[var(--edge)] pb-3 mb-4">
+      <h2 className="flex-1 min-w-0 font-display text-[20px] sm:text-[24px] lg:text-[28px] font-bold leading-tight break-words">{head}</h2>
       {tools(chapter)}
+      {audioAction(chapter)}
     </div>
     <div data-testid="bible-scroll-flow" className="flow-root">
       {layout === 'spreads' ? <Spreads dimensions={dimensions} settings={settings}>{children}</Spreads> : children}

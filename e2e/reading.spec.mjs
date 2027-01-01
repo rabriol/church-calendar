@@ -86,7 +86,7 @@ test('opens a day detail and stores chapter changes', async ({page}) => {
   await expect(page).toHaveURL(/#leitura\/ler\/2027-01-07\/ouvir$/);
 });
 
-test('keeps the open-Bible reader and original player visual identity', async ({page}, info) => {
+test('keeps the open-Bible reader and opens an unobtrusive dock', async ({page}, info) => {
   await forcePages(page);
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05');
   const book = page.getByTestId('bible-pages');
@@ -116,13 +116,12 @@ test('keeps the open-Bible reader and original player visual identity', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05/ouvir');
-  const cover = page.getByTestId('audio-cover');
-  await expect(cover).toBeVisible();
-  await expect(cover).toHaveCSS('background-color','rgb(43, 76, 126)');
-  await expect(cover).toContainText('Gênesis');
-  const bounds = await cover.boundingBox();
-  expect(Math.abs(bounds.width - bounds.height)).toBeLessThan(2);
-  await expect(page.getByRole('heading',{name:/^Gênesis (14|15|16)/}).first()).toBeVisible();
+  const dock = page.getByTestId('audio-dock');
+  await expect(dock).toBeVisible();
+  await expect(book).toBeVisible();
+  await expect(dock.getByRole('heading')).toContainText('Gênesis');
+  await expect(dock.getByRole('button',{name:'Ouvir',exact:true})).toBeVisible();
+  await expect(book.getByRole('button',{name:'Fechar áudio'})).toHaveAttribute('aria-expanded','true');
   await expect(page.getByRole('button',{name:'Voltar 10 segundos'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Avançar 10 segundos'})).toBeVisible();
   await expect(page.getByRole('button',{name:/^Velocidade:/})).toBeVisible();
@@ -131,7 +130,7 @@ test('keeps the open-Bible reader and original player visual identity', async ({
   await page.screenshot({path:info.outputPath('audio-player.png'), animations:'disabled'});
 });
 
-test('shows adjacent verses and follows the audio position inside the transcript', async ({page}, info) => {
+test('follows the actual spoken verse in the single reading paper, including paused seeking', async ({page}, info) => {
   await page.goto('?hoje=2027-01-05#leitura/plano/traditional');
   await page.evaluate(() => {
     const positions = JSON.parse(localStorage.getItem('leitura2027.position'));
@@ -139,24 +138,20 @@ test('shows adjacent verses and follows the audio position inside the transcript
     localStorage.setItem('leitura2027.position', JSON.stringify(positions));
   });
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05/ouvir');
-  const transcript = page.getByTestId('verse-transcript');
-  const active = transcript.locator('[aria-current="true"]');
-  await expect(active).toHaveAttribute('data-verse-id','0-14-3');
-  await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => transcript.evaluate(el => {
-    const viewport = el.getBoundingClientRect();
-    const visible = id => {
-      const rect = el.querySelector(`[data-verse-id="${id}"]`).getBoundingClientRect();
-      return Math.min(rect.bottom, viewport.bottom) - Math.max(rect.top, viewport.top);
-    };
-    return visible('0-14-2') > 12 && visible('0-14-4') > 12;
-  })).toBe(true);
-  await page.screenshot({path:info.outputPath('audio-transcript.png'), animations:'disabled'});
-  const before = await transcript.evaluate(el => el.scrollTop);
-  await page.getByRole('button',{name:'Avançar 10 segundos'}).click();
-  await expect(active).not.toHaveAttribute('data-verse-id','0-14-3');
-  await expect.poll(() => transcript.evaluate(el => el.scrollTop)).toBeGreaterThan(before);
-  await expect(page.getByRole('button',{name:'Pausar',exact:true})).toHaveCount(0);
+  const paper = page.getByTestId('bible-pages');
+  const active = paper.locator('[data-verse][aria-current="true"]');
+  await expect(active).toHaveAttribute('data-verse','0-14-3');
+  await expect(paper.locator('#v-0-14-2')).toHaveCount(1);
+  await expect(paper.locator('#v-0-14-4')).toHaveCount(1);
+  await expect(page.getByTestId('verse-transcript')).toHaveCount(0);
+  const dock = page.getByTestId('audio-dock');
+  const slider = dock.getByRole('slider',{name:'Posição do áudio'});
+  const before = Number(await slider.inputValue());
+  await dock.getByRole('button',{name:'Avançar 10 segundos'}).click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(before);
+  await expect(active).toHaveCount(1);
+  await expect(dock.getByRole('button',{name:'Pausar',exact:true})).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('audio-follow-reader.png'), animations:'disabled'});
 });
 
 test('aligns languages with the heading and shows NCC branding in both tabs', async ({page}, info) => {
@@ -235,33 +230,29 @@ test('opens the planned chapters, navigates reading days and preserves the saved
   await expect(page.getByRole('button',{name:'Próximo dia',exact:true}).first()).toBeDisabled();
 });
 
-test('audio completion action is close to the cover before the timeline', async ({page}) => {
+test('audio options retain the day completion action', async ({page}) => {
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
-  const cover = page.getByTestId('audio-cover');
-  const mark = page.getByRole('button',{name:'Marcar como lido',exact:true});
-  const timeline = page.getByRole('progressbar',{name:'Ouvir',exact:true});
+  const dock = page.getByTestId('audio-dock');
+  await dock.getByRole('button',{name:'Opções de áudio'}).click();
+  const mark = dock.getByTestId('audio-completion');
   await expect(mark).toBeVisible();
-  const coverBox = await cover.boundingBox();
-  const markBox = await mark.boundingBox();
-  const timelineBox = await timeline.boundingBox();
-  expect(markBox.y).toBeGreaterThan(coverBox.y + coverBox.height);
-  expect(markBox.y + markBox.height).toBeLessThan(timelineBox.y);
   await mark.click();
-  await expect(page.getByRole('button',{name:'Lido ✓ (desmarcar)',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(mark).toHaveAttribute('aria-pressed','true');
 });
 
-test('keeps narration attribution in a separate footer below the audio transcript', async ({page}) => {
+test('keeps narration attribution in normal flow, separate from the dock', async ({page}) => {
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
   const credits = page.getByTestId('narration-credits');
-  const transcript = page.getByTestId('verse-transcript');
+  const paper = page.getByTestId('bible-pages');
   await expect(credits).toBeVisible();
   await expect(credits).toContainText('A voz é a do seu aparelho.');
   const footerBox = await credits.boundingBox();
-  const textBox = await transcript.boundingBox();
-  expect(footerBox.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
+  const paperBox = await paper.boundingBox();
+  expect(footerBox.y).toBeGreaterThanOrEqual(paperBox.y + paperBox.height);
   await expect(credits).toHaveCSS('position','static');
-  await page.getByRole('button',{name:'Ler',exact:true}).click();
+  await page.getByTestId('audio-dock').getByRole('button',{name:'Fechar áudio'}).click();
   await expect(credits).toHaveCount(0);
+  await expect(paper).toBeVisible();
 });
 
 test('reading progress persists locally after reload and is isolated between browser contexts', async ({page, browser}) => {
@@ -343,8 +334,9 @@ test('chronological plan uses the historical itinerary in reader and audio with 
   await page.getByRole('link',{name:'Voltar',exact:true}).click();
   await daily.getByRole('link',{name:'Ouvir',exact:true}).click();
   await expect(page).toHaveURL(/#leitura\/plano\/chronological-price\/ler\/2027-01-17\/ouvir$/);
-  await expect(page.getByTestId('audio-cover')).toContainText('Gênesis');
-  await page.getByRole('button',{name:'Marcar como lido',exact:true}).click();
+  await expect(page.getByTestId('audio-dock')).toContainText('Gênesis');
+  await page.getByTestId('audio-dock').getByRole('button',{name:'Opções de áudio'}).click();
+  await page.getByTestId('audio-completion').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chronological-price.read')))).toContain('2027-01-17');
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(original);
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.thematic.read'))).toBeNull();
@@ -496,8 +488,9 @@ test('reader maximizes text width on phone, tablet and desktop without overflow'
   }
   await page.setViewportSize({width:1440,height:900});
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
-  await expect(page.getByTestId('audio-cover')).toBeVisible();
-  expect((await page.getByTestId('audio-cover').boundingBox()).width).toBeLessThanOrEqual(460);
+  await expect(page.getByTestId('audio-dock')).toBeVisible();
+  expect((await page.getByTestId('audio-dock').boundingBox()).width).toBeLessThanOrEqual(840);
+  await expect(paper).toBeVisible();
 });
 
 test('reader uses viewport height with compact pagination on tablet and phone', async ({page}, info) => {
@@ -609,8 +602,9 @@ test('automatic mobile reader scrolls, rotates into tablet spreads and keeps the
   const toolbar = page.locator('[data-reader-scroll-toolbar]');
   const assertToolbar = async () => {
     await expect(toolbar.getByRole('link',{name:'Voltar',exact:true})).toBeInViewport();
-    await expect(toolbar.getByRole('button',{name:'Ler',exact:true})).toHaveAttribute('aria-pressed','true');
-    await expect(toolbar.getByRole('button',{name:'Ouvir',exact:true})).toBeInViewport();
+    await expect(toolbar.getByText('Leitura',{exact:true})).toBeInViewport();
+    await expect(toolbar.getByTestId('reader-audio-toggle')).toHaveCount(0);
+    await expect(paper.getByTestId('reader-audio-toggle')).toHaveAttribute('aria-expanded','false');
     await expect(toolbar.getByRole('button',{name:'Texto',exact:true})).toBeInViewport();
     await expect(toolbar.getByRole('link',{name:'Dia anterior',exact:true})).toBeInViewport();
     await expect(toolbar.getByRole('link',{name:'Próximo dia',exact:true})).toBeInViewport();
@@ -797,7 +791,7 @@ test('KJV loads recorded narration after saved reading progress and never labels
   await expect(credits).toContainText('Recorded narration: King James Version — Dan Wagner');
   await expect(credits.getByRole('link',{name:'Recording terms of use'})).toHaveAttribute('href','https://www.audiotreasure.com/faq.htm');
   await expect(page.getByText('Chapter audio. This recording has no verse-level synchronization.')).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Genesis 21',exact:true})).toBeVisible();
+  await expect(page.getByTestId('audio-dock').getByRole('heading',{name:'Genesis 21',exact:true})).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-07'].read)).toBe('0-21-12');
 });
 
@@ -822,7 +816,7 @@ test('Portuguese NBV uses Dora chapter audio and CC BY-SA attribution', async ({
   await expect(version).toBeVisible();
   await version.selectOption('local-nbv');
   await expect(page.locator('[data-verse="0-1-1"]')).toContainText('No princípio Deus criou os céus e a terra.');
-  await page.getByRole('button',{name:'Ouvir',exact:true}).click();
+  await page.getByTestId('reader-audio-toggle').click();
   const credits = page.getByTestId('narration-credits');
   await expect(page.getByText('Carregando narração…',{exact:true})).toBeVisible();
   await expect(credits).not.toContainText('A voz é a do seu aparelho.');
@@ -835,4 +829,66 @@ test('Portuguese NBV uses Dora chapter audio and CC BY-SA attribution', async ({
   await expect(credits).toContainText('Narração gravada: Nova Bíblia Viva — IA Dora');
   await expect(credits.getByRole('link',{name:'Termos de uso da gravação'})).toHaveAttribute('href','https://creativecommons.org/licenses/by-sa/4.0/');
   await expect(credits).toContainText('CC BY-SA 4.0');
+});
+
+test('audio dock is opt-in, keeps the paper visible, adapts to every screen and stops playback on close', async ({page}, info) => {
+  await page.addInitScript(() => {
+    window.audioRequests = [];
+    window.audioPlays = 0;
+    window.audioPauses = 0;
+    window.Audio = class extends EventTarget {
+      constructor() { super(); this.duration = 219; this.dataset = {}; this.currentTime = 0; this.paused = true; this.readyState = 1; }
+      set src(url) { this._src = url; window.audioRequests.push(url); if (this.onloadedmetadata) queueMicrotask(() => this.onloadedmetadata?.()); }
+      get src() { return this._src; }
+      removeAttribute() { this._src = ''; }
+      load() {}
+      play() { this.paused = false; window.audioPlays++; this.dispatchEvent(new Event('playing')); return Promise.resolve(); }
+      pause() { this.paused = true; window.audioPauses++; this.dispatchEvent(new Event('pause')); }
+    };
+  });
+  await page.goto('?lang=pt&hoje=2027-01-01#leitura/plano/traditional-price/ler/2027-01-01/0-1');
+  const paper = page.getByTestId('bible-pages');
+  await paper.getByRole('combobox',{name:'Versão da Bíblia'}).selectOption('local-nbv');
+  const toggle = paper.getByTestId('reader-audio-toggle');
+  const dock = page.getByTestId('audio-dock');
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(dock).toHaveCount(0);
+  expect(await page.evaluate(() => window.audioRequests.length)).toBe(0);
+  const header = await toggle.boundingBox();
+  expect(header.width).toBeGreaterThanOrEqual(44);
+  await toggle.click();
+  await expect(dock).toBeVisible();
+  await expect(paper).toBeVisible();
+  await expect(dock.getByText('Nova Bíblia Viva — IA Dora',{exact:true})).toBeVisible();
+  expect(await page.evaluate(() => window.audioPlays)).toBe(0);
+  await dock.getByRole('button',{name:'Ouvir',exact:true}).click();
+  await expect(dock.getByRole('button',{name:'Pausar',exact:true})).toBeVisible();
+  await expect(paper.locator('[data-verse][aria-current="true"]')).toHaveCount(0);
+  const sizes = info.project.name === 'mobile' ? [[320,700],[390,844],[768,1024],[1024,768]] : [[1440,900],[1280,800]];
+  for (const [width,height] of sizes) {
+    await page.setViewportSize({width,height});
+    await expect(dock).toBeInViewport();
+    await expect(paper).toBeVisible();
+    const controls = await Promise.all([
+      paper.getByRole('heading',{level:2}).boundingBox(),
+      paper.getByRole('combobox',{name:'Capítulo da leitura'}).boundingBox(),
+      paper.getByRole('combobox',{name:'Versão da Bíblia'}).boundingBox(),
+      toggle.boundingBox(),
+    ]);
+    for (let i=1;i<controls.length;i++) {
+      expect(Math.abs(controls[i].y+controls[i].height/2-controls[0].y-controls[0].height/2)).toBeLessThan(3);
+      expect(controls[i].x).toBeGreaterThanOrEqual(controls[i-1].x+controls[i-1].width-1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(async () => (await dock.boundingBox()).width).toBeLessThanOrEqual(840);
+    await page.screenshot({path:info.outputPath(`unified-${width}.png`),animations:'disabled'});
+  }
+  const pauses = await page.evaluate(() => window.audioPauses);
+  await dock.getByRole('button',{name:'Fechar áudio'}).click();
+  await expect(dock).toHaveCount(0);
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  expect(await page.evaluate(() => window.audioPauses)).toBeGreaterThan(pauses);
+  await expect(paper).toBeVisible();
+  await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveValue('0-1');
+  await expect(page.getByTestId('narration-credits')).toHaveCount(0);
 });
