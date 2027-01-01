@@ -53,7 +53,7 @@ No complete audio collections are copied into Git or the Docker image. The brows
 
 Optional: when a separate, directly reachable HTTPS static audio origin has been provisioned with sufficient existing storage/bandwidth and redistribution permission, set `VITE_PUBLIC_BIBLE_AUDIO_BASE` at build time. The layout is `<base>/bsb/<zero-based-book>-<chapter>.m4a`, `<base>/rvr1909/<zero-based-book>-<chapter>.mp3`. Use verified chapter archives and keep each recording's license. Do not route bulk audio through the existing public Cloudflare Tunnel merely to avoid R2: [Cloudflare's Tunnel FAQ](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/) describes limitations on large-file streaming. A DNS-only hostname with direct HTTPS would need separate user approval and provisioning; it has not been configured.
 
-Portuguese NBV, Spanish VBL and Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
+Portuguese NBV uses the CC BY-SA 4.0 recording of IA Dora from only.bible for whole chapters. Portuguese Bíblia Livre, Spanish VBL and Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
 
 Validation: original BSB and RVR Genesis 1 metadata observed in browser, KJV chapter URL patterns and RVR 66 book prefixes checked using source players. Unit tests validate URI construction for all 1,189 chapters per edition, correct chapter-only fallback rules and requested-track metadata loading. End-to-end player integration and device/browser playback in NCC remain to be validated after deployment.
 
@@ -125,3 +125,28 @@ scheduled passage uses a timed provider/device voice. The previous synthetic
 recording is removed from source selection at Rafael's request. Its saved
 time offset is never applied to Dan Wagner. If a chapter fails, the existing
 authorized provider/device voice fallback remains.
+
+
+### Nova Bíblia Viva — IA Dora (Portuguese)
+
+The [only.bible catalog](https://only.bible/pt/audio/ai-pf-dora-nbv-pt/)
+identifies Dora as a synthetic female Portuguese voice, 66 books and
+1,189 chapters, ©/℗ 2026 only.bible, with the audio and Biblica Open Nova
+Bíblia Viva 2007/2010 text licensed CC BY-SA 4.0. Credit and link to the
+license are displayed in the player. Stream the original unmodified MP3
+per chapter from `mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/`; no bulk
+download or mirror, no change to scripture, no extra paid services.
+
+The source's downloadable text metadata identifies 2025-05-15 revision 1,
+the same release as our original USX. Comparing all 31,105 numbered local
+verse entries against the source export found none missing and 31,098
+identical; the seven differences are punctuation spacing (one) or speaker
+labels in Song of Solomon (six), and the source has 116 separately numbered
+Psalm superscriptions (verse zero). These represent formatting/metadata,
+not a different translation; the source may narrate headings. Our scripture
+files remain unchanged. The chapter catalog's 66 books and 1,189 chapter
+counts match exactly. Tested HTTP MP3 range responses for Genesis 1–3,
+Psalm 119, John 1 and Revelation 22. The chapter audio provides actual
+duration, but no verified verse timings; continue using timed
+provider/device fallback for scheduled partial chapters or explicit verse
+jumps. Do not use this recording for the older Bíblia Livre edition.

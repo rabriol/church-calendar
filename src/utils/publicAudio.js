@@ -6,6 +6,7 @@ import { bibleBooks } from '../data/bibleBooks.js';
 const PD = 'https://www.publicdomainaudiobibles.com';
 const BSB = 'https://audiotreasure.com/content/BSB';
 const DAN = 'https://www.audiotreasure.com/content/KJV_AT';
+const DORA = 'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora';
 // Exact filename stems from AudioTreasure's chapter selector. Job lacks the
 // separator, and Song of Solomon uses underscores. Zechariah 14 is available
 // although the source selector omits that entry.
@@ -14,6 +15,18 @@ const spanishNames = ('Gen Exo Lev Num Deu Jos Jue Rut 1Sam 2Sam 1Rey 2Rey 1Cron
 const pad = (n, width) => String(n).padStart(width, '0');
 
 export const publicAudioSource = (language, versionId) => {
+  // The source explicitly licenses both the recording and the corresponding
+  // Biblica Open NBV edition (2025-05-15, rev. 1) under CC BY-SA 4.0.
+  if (language === 'pt' && versionId === 'local-nbv') return {
+    id: 'nbv-dora', title: 'Nova Bíblia Viva — IA Dora', extension: 'mp3',
+    credit: 'Áudio: only.bible, voz sintética feminina Dora. ℗ 2026 only.bible. Biblica® Open Nova Bíblia Viva™ © 2007, 2010 Biblica, Inc. Áudio e texto: CC BY-SA 4.0.',
+    page: 'https://only.bible/pt/audio/ai-pf-dora-nbv-pt/',
+    terms: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    // Do not assume that an optional pre-existing public-domain mirror has
+    // this recording. Stream the licensed source directly until provisioned.
+    directOnly: true,
+    url: (book, chapter) => `${DORA}/${bookCodes[book].toLowerCase()}-${pad(chapter, 3)}.mp3`,
+  };
   if (language === 'en' && ['local-bsb', '3034'].includes(String(versionId))) return {
     id: 'bsb', title: 'Berean Standard Bible — Barry Hays', extension: 'm4a',
     credit: 'Barry Hays. Berean Standard Bible audio (CC0 1.0). AudioTreasure.com / Berean Bible.',
