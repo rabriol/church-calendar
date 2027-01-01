@@ -5,7 +5,7 @@ import { chaptersOf, isChapterDone } from '../../utils/progress';
 import { formatPassages, formatPassage } from '../../utils/reading';
 import { chapterKey, dayProgress, getDashboardSelection } from '../../utils/readingDashboard';
 import { dayLabel } from '../agenda/format';
-import { ChevronRight, Clock, Play, Download } from '../agenda/Icons';
+import { ChevronRight, ChevronDown, Clock, Play, Download } from '../agenda/Icons';
 import ProgressBar from '../ui/ProgressBar';
 import Calendar from './Calendar';
 import { downloadReadingPlanPdf } from '../../utils/readingPlanPdf';
@@ -129,18 +129,21 @@ export default function ReadingDashboard({ plan, planInfo, plans, onPlanChange, 
   const select = (date) => { setPicked(date); window.scrollTo({top:0,behavior:'smooth'}); };
   const title = selected.date === today ? d.todayReading : progress.started ? r.continueReading : d.myReading;
   return <main className="max-w-[1000px] mx-auto px-4 lg:px-7 pt-4 pb-12 flex flex-col gap-4">
-    <div className="rounded-2xl bg-white border border-line p-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0 flex-1">
+    <div data-testid="reading-plan-card" className="rounded-2xl bg-white border border-line p-4 flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-3">
+      <div className="min-w-0 lg:flex-1">
         <label htmlFor="reading-plan" className="font-display font-bold text-lg">{d.plan}</label>
         <p className="text-sm text-muted mt-1">{d.planDescriptions[planInfo.kind || planInfo.id]}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-      <select id="reading-plan" value={planInfo.id} onChange={event => onPlanChange(event.target.value)} className="min-h-11 max-w-full rounded-xl border border-line bg-white text-accent font-bold text-sm px-3">
-        {plans.map(p => <option key={p.id} value={p.id}>{d.planNames[p.kind || p.id]}{p.legacy ? ` · ${d.legacyPlan}` : ''}</option>)}
-      </select>
-      <button type="button" onClick={downloadPdf} disabled={pdfStatus === 'working'} className="min-h-11 rounded-xl border border-accent/50 text-accent hover:bg-accent-tint px-3 flex items-center gap-2 font-bold text-sm disabled:opacity-50">
-        <Download size={17}/>{pdfStatus === 'working' ? d.pdfGenerating : d.downloadPdf}
-      </button>
+      <div className="grid grid-cols-1 min-[375px]:grid-cols-2 lg:flex lg:items-center gap-2">
+        <div className="relative min-w-0">
+          <select id="reading-plan" value={planInfo.id} onChange={event => onPlanChange(event.target.value)} className="min-h-11 h-full w-full lg:w-auto appearance-none rounded-xl border border-line bg-white text-accent font-bold text-sm pl-3 pr-8">
+            {plans.map(p => <option key={p.id} value={p.id}>{d.planNames[p.kind || p.id]}{p.legacy ? ` · ${d.legacyPlan}` : ''}</option>)}
+          </select>
+          <ChevronDown size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-accent"/>
+        </div>
+        <button type="button" onClick={downloadPdf} disabled={pdfStatus === 'working'} className="min-h-11 min-w-0 rounded-xl border border-accent/50 text-accent hover:bg-accent-tint px-2 lg:px-3 py-2 flex items-center justify-center gap-2 font-bold text-sm text-center disabled:opacity-50">
+          <Download size={17} className="flex-none"/><span>{pdfStatus === 'working' ? d.pdfGenerating : d.downloadPdf}</span>
+        </button>
       </div>
       {pdfStatus === 'error' && <p role="alert" className="w-full text-sm text-muted">{d.pdfError}</p>}
     </div>
