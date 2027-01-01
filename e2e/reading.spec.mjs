@@ -184,8 +184,10 @@ test('aligns languages with the heading and shows NCC branding in both tabs', as
   }
   await page.screenshot({path:info.outputPath('ncc-header-agenda.png'), animations:'disabled'});
   await header.getByRole('link',{name:'Leitura',exact:true}).click();
-  await checkHeader();
+  // The agenda remains mounted but hidden after the asynchronous hash change.
+  // Wait for the reading header, then measure only the active view.
   await expect(heading.getByRole('heading',{name:'Bíblia 2027',exact:true})).toBeVisible();
+  await checkHeader();
   await page.screenshot({path:info.outputPath('ncc-header-reading.png'), animations:'disabled'});
 });
 
