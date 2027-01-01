@@ -6,3 +6,7 @@ dist
 docs
 events-sync
 *.md
+
+.env
+.env.analytics
+*.local

@@ -32,3 +32,7 @@ events-sync/__pycache__
 # Browser test artifacts
 /test-results/
 /playwright-report/
+
+# Analytics deployment config (may contain credentials)
+.env
+.env.analytics

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { trackUsage } from '../utils/analytics';
 import { translations } from '../i18n/translations';
 import { initialSiteLanguage, languageSelectionUrl } from '../utils/siteRoutes';
 import { isSiteLanguage, loadLanguageChoice, saveLanguageChoice } from '../utils/languageStorage';
@@ -37,6 +38,7 @@ export const LanguageProvider = ({ children }) => {
 
   const switchLanguage = (lang) => {
     if (!isSiteLanguage(lang)) return;
+    if (lang !== language) trackUsage('language_changed', lang);
     saveLanguageChoice(lang);
     const updatedUrl = languageSelectionUrl(window.location, lang);
     if (updatedUrl) window.history.replaceState(window.history.state, '', updatedUrl);

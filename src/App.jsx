@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AnalyticsPage from './components/AnalyticsPage';
 import AgendaPage from './components/agenda/AgendaPage';
 import ReadingPage from './components/reading/ReadingPage';
 import { LanguageProvider } from './contexts/LanguageContext';
@@ -26,6 +27,7 @@ function App() {
 
   return (
     <LanguageProvider>
+      <AnalyticsPage />
       {/* The agenda stays mounted, keeping its month and loaded events */}
       {hostSite !== 'leitura' && <div hidden={reading}>
         <AgendaPage />

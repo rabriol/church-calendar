@@ -1,3 +1,4 @@
+import { trackUsage } from '../../utils/analytics';
 import { formatClock } from '../../utils/speech';
 import { Play } from '../agenda/Icons';
 import VerseFollow from './VerseFollow';
@@ -11,7 +12,7 @@ const Pause = ({ size = 18 }) => (
 );
 
 const PlayButton = ({ speech, r, className, size, disabled }) => (
-  <button type="button" aria-label={speech.playing ? r.pause : r.listen} onClick={speech.toggle} disabled={disabled} className={`rounded-full flex items-center justify-center flex-none disabled:opacity-50 ${className}`}>
+  <button type="button" aria-label={speech.playing ? r.pause : r.listen} onClick={() => { if (!speech.playing) trackUsage('bible_audio_play_requested'); speech.toggle(); }} disabled={disabled} className={`rounded-full flex items-center justify-center flex-none disabled:opacity-50 ${className}`}>
     {speech.playing ? <Pause size={size} /> : <Play size={size} />}
   </button>
 );

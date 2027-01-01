@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { trackUsage } from '../../utils/analytics';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getAgendaStrings } from '../../i18n/agendaStrings';
 import { useCalendarEvents, useNow } from '../../hooks/useCalendarEvents';
@@ -155,6 +156,7 @@ const AgendaPage = () => {
   const changeSites = (id) => {
     const next = toggleLocation(sites, id);
     if (next.join(',') === sites.join(',')) return;
+    trackUsage('agenda_filter_used', language);
     const closeLinked = linkedEvent && !matchesLocation(next, linkedEvent.church);
     const hash = closeLinked ? '#agenda' : window.location.hash;
     window.history.pushState(window.history.state, '', locationFilterUrl(window.location, next, hash));
@@ -171,6 +173,7 @@ const AgendaPage = () => {
   const panelSeries = panelEvent ? series.find((x) => x.event.title === panelEvent.title && isAllDay(panelEvent)) : null;
 
   const openEvent = (event) => {
+    trackUsage('agenda_event_open', language);
     openedFromList.current = true;
     window.location.hash = `${HASH_PREFIX.slice(1)}${encodeURIComponent(getEventKey(event))}`;
   };
@@ -199,6 +202,7 @@ const AgendaPage = () => {
     : window.location.href;
 
   const selectMonth = (y, m) => {
+    if (y !== year || m !== month) trackUsage('agenda_month_changed', language);
     setYear(y);
     setMonth(m);
     setShowPast(false);

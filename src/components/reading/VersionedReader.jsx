@@ -1,3 +1,4 @@
+import { trackUsage } from '../../utils/analytics';
 import { useEffect, useRef, useState } from 'react';
 import { localText } from '../../data/translations';
 import { chaptersOf } from '../../utils/progress';
@@ -43,6 +44,7 @@ const VersionedReader = ({ language, day, r, ...props }) => {
   const choose = id => {
     const next = localOptions.find(v => v.id === id) || options.find(v => String(v.id) === String(id));
     if (!next) return;
+    if (String(next.id) !== String(version?.id)) trackUsage('bible_version_changed', language);
     setFallbackFrom(null);
     setVersion(next);
     saveVersion(language, next);

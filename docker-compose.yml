@@ -1,10 +1,55 @@
 services:
   church-calendar:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_UMAMI_CALENDAR_ID: ${VITE_UMAMI_CALENDAR_ID:-}
+        VITE_UMAMI_BIBLE_ID: ${VITE_UMAMI_BIBLE_ID:-}
+        VITE_CF_CALENDAR_TOKEN: ${VITE_CF_CALENDAR_TOKEN:-}
+        VITE_CF_BIBLE_TOKEN: ${VITE_CF_BIBLE_TOKEN:-}
     container_name: church-calendar
     networks:
       - whatsapp-net
+      - analytics-net
     restart: unless-stopped
+
+  # Disabled unless the operator explicitly activates the analytics profile.
+  analytics-db:
+    image: postgres:16-alpine
+    profiles: [analytics]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:-}
+    volumes:
+      - analytics-db:/var/lib/postgresql/data
+    networks: [analytics-db-net]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U umami -d umami']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  analytics:
+    image: ghcr.io/umami-software/umami:3.5.1
+    profiles: [analytics]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:-}@analytics-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
+      TWO_FACTOR_ENCRYPTION_KEY: ${UMAMI_TWO_FACTOR_KEY:-}
+      PRIVATE_MODE: '1'
+      DISABLE_TELEMETRY: '1'
+      SALT_ROTATION: day
+      CLIENT_IP_HEADER: X-Real-IP
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+    # Dashboard is available through an SSH tunnel, never via the public sites.
+    ports:
+      - '127.0.0.1:13000:3000'
+    networks: [analytics-net, analytics-db-net, analytics-admin]
 
 # Joins the network the whatsapp-bots stack already created, so the
 # Cloudflare Tunnel container running there (whatsapp-bots/docker-compose.yml)
@@ -16,3 +61,13 @@ networks:
   whatsapp-net:
     external: true
     name: whatsapp-bots_whatsapp-net
+
+  analytics-net:
+    internal: true
+  # Docker needs a non-internal bridge to publish the loopback port.
+  analytics-admin:
+    driver: bridge
+  analytics-db-net:
+    internal: true
+volumes:
+  analytics-db:

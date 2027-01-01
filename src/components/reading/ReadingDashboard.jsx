@@ -1,3 +1,4 @@
+import { trackUsage } from '../../utils/analytics';
 import { useState } from 'react';
 import { bibleBooks } from '../../data/bibleBooks';
 import { getDashboardStrings } from '../../i18n/readingDashboardStrings';
@@ -114,6 +115,7 @@ export default function ReadingDashboard({ plan, planInfo, plans, onPlanChange, 
     setPdfStatus('working');
     try {
       await downloadReadingPlanPdf(planInfo, language, `${import.meta.env.BASE_URL}logo.png`);
+      trackUsage('bible_pdf_downloaded', language);
       setPdfStatus('idle');
     } catch (error) {
       console.error('Could not generate reading plan PDF:', error);
