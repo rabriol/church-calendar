@@ -800,3 +800,39 @@ test('KJV loads recorded narration after saved reading progress and never labels
   await expect(page.getByRole('heading',{name:'Genesis 21',exact:true})).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-07'].read)).toBe('0-21-12');
 });
+
+test('Portuguese NBV uses Dora chapter audio and CC BY-SA attribution', async ({page}) => {
+  // Deterministic metadata mock; no third-party audio requests in CI.
+  await page.addInitScript(() => {
+    window.doraMetadata = [];
+    window.Audio = class extends EventTarget {
+      constructor() { super(); this.duration = 219; this.dataset = {}; }
+      set src(url) {
+        this._src = url;
+        if (this.onloadedmetadata) window.doraMetadata.push({url, resolve: () => this.onloadedmetadata?.()});
+      }
+      get src() { return this._src; }
+      removeAttribute() { this._src = ''; }
+      load() {}
+      pause() {}
+    };
+  });
+  await page.goto('?lang=pt&hoje=2027-01-01#leitura/plano/traditional-price/ler/2027-01-01/0-1');
+  const version = page.getByRole('combobox',{name:'Versão da Bíblia'});
+  await expect(version).toBeVisible();
+  await version.selectOption('local-nbv');
+  await expect(page.locator('[data-verse="0-1-1"]')).toContainText('No princípio Deus criou os céus e a terra.');
+  await page.getByRole('button',{name:'Ouvir',exact:true}).click();
+  const credits = page.getByTestId('narration-credits');
+  await expect(page.getByText('Carregando narração…',{exact:true})).toBeVisible();
+  await expect(credits).not.toContainText('A voz é a do seu aparelho.');
+  await expect.poll(() => page.evaluate(() => window.doraMetadata.map(x=>x.url))).toEqual([
+    'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/gen-001.mp3',
+    'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/gen-002.mp3',
+    'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/gen-003.mp3',
+  ]);
+  await page.evaluate(() => window.doraMetadata.splice(0).forEach(x=>x.resolve()));
+  await expect(credits).toContainText('Narração gravada: Nova Bíblia Viva — IA Dora');
+  await expect(credits.getByRole('link',{name:'Termos de uso da gravação'})).toHaveAttribute('href','https://creativecommons.org/licenses/by-sa/4.0/');
+  await expect(credits).toContainText('CC BY-SA 4.0');
+});
