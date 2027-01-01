@@ -1,10 +1,15 @@
 import { bookCodes } from '../data/translations.js';
 import { bibleBooks } from '../data/bibleBooks.js';
 
-// These recordings are explicitly released into the public domain by their
-// publishers. Play directly from the published chapter files, only on demand.
+// These recordings are authorized for our use. Play directly from the published
+// chapter files on demand; the Dan Wagner recording is not public domain.
 const PD = 'https://www.publicdomainaudiobibles.com';
 const BSB = 'https://audiotreasure.com/content/BSB';
+const DAN = 'https://www.audiotreasure.com/content/KJV_AT';
+// Exact filename stems from AudioTreasure's chapter selector. Job lacks the
+// separator, and Song of Solomon uses underscores. Zechariah 14 is available
+// although the source selector omits that entry.
+const danNames = ('01_Genesis 02_Exodus 03_Leviticus 04_Numbers 05_Deuteronomy 06_Joshua 07_Judges 08_Ruth 09_1Samuel 10_2Samuel 11_1Kings 12_2Kings 13_1Chronicles 14_2Chronicles 15_Ezra 16_Nehemiah 17_Esther 18Job 19_Psalms 20_Proverbs 21_Ecclesiastes 22_Song_of_Solomon 23_Isaiah 24_Jeremiah 25_Lamentations 26_Ezekiel 27_Daniel 28_Hosea 29_Joel 30_Amos 31_Obadiah 32_Jonah 33_Micah 34_Nahum 35_Habakkuk 36_Zephaniah 37_Haggai 38_Zechariah 39_Malachi 40_Matthew 41_Mark 42_Luke 43_John 44_Acts 45_Romans 46_1Corinthians 47_2Corinthians 48_Galatians 49_Ephesians 50_Philippians 51_Colossians 52_1Thessalonians 53_2Thessalonians 54_1Timothy 55_2Timothy 56_Titus 57_Philemon 58_Hebrews 59_James 60_1Peter 61_2Peter 62_1John 63_2John 64_3John 65_Jude 66_Revelation').split(' ');
 const spanishNames = ('Gen Exo Lev Num Deu Jos Jue Rut 1Sam 2Sam 1Rey 2Rey 1Cron 2Cron Esd Neh Est Job Sal Pro Ecl Can Isa Jer Lam Eze Dan Ose Joel Amos Abd Jon Miq Nah Hab Sof Hag Zac Mal Mat Mar Luc Juan Hec Rom 1Cor 2Cor Gal Efe Fil Col 1Tes 2Tes 1Tim 2Tim Tito Fil Heb San 1Ped 2Ped 1Juan 2Juan 3Juan Jud Apo').split(' ');
 const pad = (n, width) => String(n).padStart(width, '0');
 
@@ -16,10 +21,14 @@ export const publicAudioSource = (language, versionId) => {
     url: (book, chapter) => `${BSB}/${bookCodes[book]}${pad(chapter, book === 18 ? 3 : 2)}.m4a`,
   };
   if (language === 'en' && ['local-kjv', '1'].includes(String(versionId))) return {
-    id: 'kjv', title: 'King James Version — Public Domain Audio Bibles', extension: 'mp3',
-    credit: 'PublicDomainAudioBibles.com, synthetic narration (2018), released into the public domain in the USA.',
-    page: PD + '/KJV.html',
-    url: (book, chapter) => `${PD}/content/mp3/KJV/${bookCodes[book]}${pad(chapter, 2)}.mp3`,
+    id: 'kjv-dan-wagner', title: 'King James Version — Dan Wagner', extension: 'mp3',
+    credit: 'Rev. Dan Wagner (1999), Talking Bibles International / Audio Scriptures International. Streamed from AudioTreasure.com for noncommercial ministry use.',
+    page: 'https://www.audiotreasure.com/AT_KJVA.htm',
+    terms: 'https://www.audiotreasure.com/faq.htm',
+    // This permission is for ministry use. Do not copy/rehost these recordings
+    // without confirming the full recording and copyright-notice conditions.
+    directOnly: true,
+    url: (book, chapter) => `${DAN}/${danNames[book]}${pad(chapter, 3)}.mp3`,
   };
   if (language === 'es' && ['local', '1718'].includes(String(versionId))) return {
     id: 'rvr1909', title: 'Reina-Valera 1909 — Public Domain Audio Bibles', extension: 'mp3',
@@ -40,7 +49,7 @@ export const publicAudioAvailable = (language, versionId, chapters) =>
 export function publicAudioUrl(source, {book, chapter}, base = '') {
   // Optional self-hosted static directory on a separately configured HTTPS
   // origin; no Cloudflare R2 account or other paid integration is required.
-  return base ? `${base.replace(/\/$/, '')}/${source.id}/${book}-${chapter}.${source.extension}` : source.url(book, chapter);
+  return base && !source.directOnly ? `${base.replace(/\/$/, '')}/${source.id}/${book}-${chapter}.${source.extension}` : source.url(book, chapter);
 }
 
 export function mediaDuration(url, timeout = 10000) {
@@ -73,5 +82,5 @@ export async function loadPublicNarration(language, versionId, chapters, getDura
     if (!Number.isFinite(duration) || duration <= 0) throw new Error('Invalid public audio duration');
     return { book: c.book, chapter: c.chapter, url, duration, timings: [], verses: {} };
   }));
-  return { title: source.title, credit: source.credit, source: source.page, sourceId: source.id, chapterOnly: true, tracks };
+  return { title: source.title, credit: source.credit, source: source.page, terms: source.terms, sourceId: source.id, chapterOnly: true, tracks };
 }

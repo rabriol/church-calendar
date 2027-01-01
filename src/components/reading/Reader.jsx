@@ -5,7 +5,7 @@ import { useNarration } from '../../hooks/useNarration';
 import { canSpeak, useSpeech } from '../../hooks/useSpeech';
 import { loadPosition, savePosition } from '../../utils/positions';
 import { chaptersOf, chapterUnits, selectChapterVerses, isChapterDone, whatsappUrl } from '../../utils/progress';
-import { readerStart, planDashboardHref } from '../../utils/readerNavigation';
+import { readerStart, planDashboardHref, requiresTimedResume } from '../../utils/readerNavigation';
 import { formatPassages, formatPassage } from '../../utils/reading';
 import { getDashboardStrings } from '../../i18n/readingDashboardStrings';
 import { dayLabel } from '../agenda/format';
@@ -79,7 +79,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const [initial] = useState(() => readerStart(day, isRead, done, savedPosition, startChapter));
   const anchor = useRef(initial.readAt);
   const [visibleAnchor, setVisibleAnchor] = useState(initial.readAt);
-  const [requireTimed, setRequireTimed] = useState(() => initial.audioAt?.split('-').length === 3);
+  const [requireTimed, setRequireTimed] = useState(() => requiresTimedResume(initial, savedPosition));
   const restored = useRef(false);
   // Restoring the audio position must not turn the page away from the reading position
   const keepPage = useRef(false);
@@ -463,7 +463,8 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
               <p className="font-semibold">{r.narrationNote} {narration.title}.</p>
               <p>{narration.credit}</p>
               {narration.source && <a className="underline" href={narration.source} target="_blank" rel="noopener noreferrer">{r.source}</a>}
-            </> : <><p>{r.voiceNote}</p><p><BibleCredit text={text} copyright={copyright} r={r} /></p></>}
+              {narration.terms && <a className="underline" href={narration.terms} target="_blank" rel="noopener noreferrer">{r.audioTerms}</a>}
+            </> : <>{!audioLoading && <p>{r.voiceNote}</p>}<p><BibleCredit text={text} copyright={copyright} r={r} /></p></>}
           </div>
         </footer>
       )}
