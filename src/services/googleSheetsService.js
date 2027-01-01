@@ -529,6 +529,7 @@ const transformSheetRowToEvent = (row, colorMap = null) => {
     // Fundraiser fields (loaded from separate sheet by month)
     fundraiserDataSheetId: row.fundraiser_data_sheet_id || '',
     fundraiserDataGid: row.fundraiser_data_gid || '0', // Tab ID in the fundraiser sheet
+    fundraiserDataLoaded: false,
     fundraiserGoal: null, // Will be loaded from fundraiser data sheet
     fundraiserCurrent: null, // Will be loaded from fundraiser data sheet
     fundraiserDeadline: null, // Will be loaded from fundraiser data sheet
@@ -732,13 +733,12 @@ export const fetchFundraisersForMonth = async (events, year, month) => {
       if (event.fundraiserDataSheetId) {
         const gid = event.fundraiserDataGid || 0;
         const fundraiserData = await fetchFundraiserData(event.fundraiserDataSheetId, event.date, gid);
-        if (fundraiserData) {
-          event.fundraiserGoal = fundraiserData.goal;
-          event.fundraiserCurrent = fundraiserData.current;
-          event.fundraiserDeadline = fundraiserData.deadline;
-          event.donateUrl = fundraiserData.donateUrl;
-          event.donateButtonText = fundraiserData.donateButtonText;
-        }
+        event.fundraiserGoal = fundraiserData?.goal ?? null;
+        event.fundraiserCurrent = fundraiserData?.current ?? null;
+        event.fundraiserDeadline = fundraiserData?.deadline ?? null;
+        event.donateUrl = fundraiserData?.donateUrl ?? '';
+        event.donateButtonText = fundraiserData?.donateButtonText ?? null;
+        event.fundraiserDataLoaded = true;
       }
     }));
 

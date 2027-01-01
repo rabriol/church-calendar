@@ -4,7 +4,6 @@ import { Heart } from './Icons';
 
 const DonationCard = ({ event, now, s, language }) => {
   const hasProgress = hasFundraiserProgress(event);
-  if (!hasProgress && !event.donateUrl) return null;
 
   const pct = fundraiserPercent(event);
   const remaining = hasProgress ? Math.max(event.fundraiserGoal - event.fundraiserCurrent, 0) : 0;
@@ -51,6 +50,9 @@ const DonationCard = ({ event, now, s, language }) => {
             )}
           </div>
         </div>
+      )}
+      {!hasProgress && (
+        <p className="text-sm text-muted">{event.fundraiserDataLoaded ? s.fundraiserUnavailable : s.fundraiserLoading}</p>
       )}
       {event.donateUrl && (
         <a

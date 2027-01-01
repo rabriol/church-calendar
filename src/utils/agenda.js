@@ -86,8 +86,8 @@ export const sortByStart = (a, b) => {
 export const isDonationEvent = (event) => Boolean(event.fundraiserDataSheetId);
 
 export const hasFundraiserProgress = (event) =>
-  typeof event.fundraiserGoal === 'number' && event.fundraiserGoal > 0 &&
-  typeof event.fundraiserCurrent === 'number';
+  Number.isFinite(event.fundraiserGoal) && event.fundraiserGoal > 0 &&
+  Number.isFinite(event.fundraiserCurrent) && event.fundraiserCurrent >= 0;
 
 export const fundraiserPercent = (event) =>
   hasFundraiserProgress(event)
@@ -145,4 +145,4 @@ export const mapsUrl = (location) =>
     : '';
 
 export const formatUSD = (amount) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
