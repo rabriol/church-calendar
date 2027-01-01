@@ -891,4 +891,13 @@ test('audio dock is opt-in, keeps the paper visible, adapts to every screen and 
   await expect(paper).toBeVisible();
   await expect(paper.getByRole('combobox',{name:'Capítulo da leitura'})).toHaveValue('0-1');
   await expect(page.getByTestId('narration-credits')).toHaveCount(0);
+  await toggle.click();
+  await expect(dock.getByRole('button',{name:'Ouvir',exact:true})).toBeEnabled();
+  await dock.getByRole('button',{name:'Ouvir',exact:true}).click();
+  const plays = await page.evaluate(() => window.audioPlays);
+  await paper.getByRole('combobox',{name:'Versão da Bíblia'}).selectOption('local');
+  await expect(dock).toBeVisible();
+  await expect(dock.getByText('A voz é a do seu aparelho.',{exact:true})).toBeVisible();
+  await expect(dock.getByRole('button',{name:'Ouvir',exact:true})).toBeEnabled();
+  expect(await page.evaluate(() => window.audioPlays)).toBe(plays);
 });

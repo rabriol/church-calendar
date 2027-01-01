@@ -189,7 +189,7 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     verses,
     // Only the verse's start and end are known, so the word is estimated inside it
     position: said && started ? Math.round(said.fraction * verse.length) : null,
-    pause: () => { audio.current?.pause(); setPlaying(false); },
+    pause: () => { activeClip.current = null; audio.current?.pause(); setPlaying(false); },
     seek: seconds => { if (durations.length) seek(Math.max(0, Math.min(seconds, total))); },
     toggle: () => {
       if (playing) {

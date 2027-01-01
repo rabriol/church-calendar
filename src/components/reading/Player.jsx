@@ -27,13 +27,13 @@ export function AudioDock({ panelRef, speech, book, chapter, verseNumber, source
   const status = loading ? r.loadingAudio : source;
   return (
     <aside ref={panelRef} data-testid="audio-dock" aria-label={r.audioPlayer}
-      className="fixed bottom-0 inset-x-2 sm:inset-x-3 z-30 mx-auto max-w-[840px] pb-[max(8px,env(safe-area-inset-bottom))]">
-      <div className="relative bg-white border border-line rounded-2xl text-ink px-3 py-2 sm:px-4 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1">
+      className="fixed bottom-0 inset-x-2 sm:inset-x-3 z-30 mx-auto max-w-[840px] pb-[max(8px,env(safe-area-inset-bottom))] before:absolute before:inset-y-0 before:left-1/2 before:w-screen before:-translate-x-1/2 before:bg-ground before:-z-10 before:pointer-events-none">
+      <div className="relative bg-white border border-line rounded-2xl text-ink px-3 py-2 sm:px-4 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
         <div className="min-w-0 col-start-1 row-start-1">
           <h3 className="font-display font-bold text-lg leading-tight truncate" title={`${book} ${chapter}`}>{book} {chapter}{verseNumber ? `:${verseNumber}` : ''}</h3>
           <p className="text-xs text-muted truncate" role={loading ? 'status' : undefined} title={status}>{status}</p>
         </div>
-        <div className="col-start-2 row-start-1 sm:col-start-3 flex items-center gap-1">
+        <div className="col-start-2 row-start-1 sm:col-start-3 justify-self-end flex items-center gap-1">
           <button type="button" aria-label={r.audioOptions} aria-expanded={more} onClick={() => setMore(v => !v)} className={`${side} ${more ? 'bg-accent-tint' : ''}`}>···</button>
           <button type="button" aria-label={r.closeAudio} onClick={onClose} className={side + ' text-xl'}>×</button>
         </div>

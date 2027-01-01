@@ -55,7 +55,7 @@ const BibleCredit = ({text, copyright, r}) => text && <>
 </>;
 
 // Text and audio of one day. Remounted when the day or the language changes.
-const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, onToggle, onToggleChapter, s, r, language, text, versions, onVersion, onDiscoverVersions, onUnavailable, fallbackFrom }) => {
+const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, onAudioOpen, onToggle, onToggleChapter, s, r, language, text, versions, onVersion, onDiscoverVersions, onUnavailable, fallbackFrom }) => {
   const d = getDashboardStrings(language);
   const [chapters, setChapters] = useState(null);
   const [copyright, setCopyright] = useState('');
@@ -210,6 +210,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     setShared(null);
     setWasListening(true);
     setAudioOpen(true);
+    onAudioOpen?.(true);
   };
   const closeAudio = () => {
     pendingPlay.current = null;
@@ -219,6 +220,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
     narration.pause();
     device.pause();
     setAudioOpen(false);
+    onAudioOpen?.(false);
     audioButton.current?.focus({ preventScroll: true });
   };
 
@@ -515,6 +517,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                   else pendingPlay.current = index;
                   setWasListening(true);
                   setAudioOpen(true);
+                  onAudioOpen?.(true);
                   setShared(null);
                 }}>
                 {r.listenHere}

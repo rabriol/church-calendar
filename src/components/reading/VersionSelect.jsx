@@ -3,6 +3,7 @@ import { formatVersionLabel } from '../../utils/versionCatalog';
 // Native select: the phone's own list is the easiest to use
 const VersionSelect = ({ value, versions, onChange, onDiscover, label, compact = false }) => {
   const selected = versions.find(v => String(v.id) === String(value));
+  const compactLabel = selected?.abbreviation === 'Bíblia Livre' ? 'BLIVRE' : selected?.abbreviation || selected?.title || label;
   const select = (
   <select
     aria-label={label}
@@ -21,8 +22,8 @@ const VersionSelect = ({ value, versions, onChange, onDiscover, label, compact =
   </select>
 );
   if (!compact) return select;
-  return <div className="relative w-[74px] sm:w-[104px] h-11 flex items-center justify-between gap-1 px-2 rounded-xl border border-[var(--edge)] text-[var(--num)] text-[13px] font-bold focus-within:ring-2 focus-within:ring-accent">
-    <span aria-hidden="true" className="truncate">{selected?.abbreviation || selected?.title || label}</span>
+  return <div className="relative w-[80px] sm:w-[104px] h-11 flex items-center justify-between gap-1 px-1.5 rounded-xl border border-[var(--edge)] text-[var(--num)] text-[13px] font-bold focus-within:ring-2 focus-within:ring-accent">
+    <span aria-hidden="true" className="truncate">{compactLabel}</span>
     <svg aria-hidden="true" className="flex-none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6"/></svg>
     {select}
   </div>;

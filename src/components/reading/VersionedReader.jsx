@@ -10,6 +10,7 @@ import { buildVersionOptions } from '../../utils/versionCatalog';
 const VOICES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', ro: 'ro-RO' };
 
 const VersionedReader = ({ language, day, r, ...props }) => {
+  const [audioOpen, setAudioOpen] = useState(props.startMode === 'listen');
   const [version, setVersion] = useState(() => loadVersion(language));
   const [online, setOnline] = useState([]);
   const [fallbackFrom, setFallbackFrom] = useState(null);
@@ -53,6 +54,7 @@ const VersionedReader = ({ language, day, r, ...props }) => {
     { id: version.id, name: version.abbreviation, title: version.title, voice: VOICES[language] });
   return (
     <Reader key={version?.id} {...props} day={day} r={r} language={language}
+      startMode={audioOpen ? 'listen' : 'read'} onAudioOpen={setAudioOpen}
       text={text} versions={options} onVersion={choose} onDiscoverVersions={discover}
       fallbackFrom={fallbackFrom}
       onUnavailable={local && version && !localText(language, version.id) ? () => {
