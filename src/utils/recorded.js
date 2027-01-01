@@ -2,21 +2,42 @@
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&nbsp;': ' ' };
 
+// Match section headings in the authorized passage HTML, never notes, cross
+// references, speaker labels or Psalm superscriptions. They are display-only.
+const SECTION = /<div class="((?:s[1-4]?|ms[1-3]?|qa))">([\s\S]*?)<\/div>/g;
+const VERSE = /<span class="yv-v" v="(\d+)[^"]*"><\/span>/g;
+const textFromHtml = value => value
+  .replace(/<\/div>/g, ' ')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&#(x?)([0-9a-f]+);/gi, (_, hex, n) => {
+    const code = parseInt(n, hex ? 16 : 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : '\ufffd';
+  })
+  .replace(/&[a-z]+;/g, e => ENTITIES[e] ?? e)
+  .replace(/\s+/g, ' ')
+  .trim();
+
+// Titles attach to the next verse marker in the source HTML. A trailing
+// heading with no following verse is not part of the requested passage.
+export function parseSectionHeadings(html) {
+  const events = [...html.matchAll(SECTION)].map(m => ({ at: m.index, style: m[1], text: textFromHtml(m[2]) }));
+  const verses = [...html.matchAll(VERSE)].map(m => ({ at: m.index, verse: Number(m[1]) }));
+  return events.flatMap(({at, text, style}) => {
+    const next = verses.find(v => v.at > at);
+    return next && text ? [[next.verse, text, style]] : [];
+  });
+}
+
 // YouVersion passage HTML marks where each verse starts with <span class="yv-v" v="N">
 export const parseVerses = (html) => {
   const body = html
-    .replace(/<div class="(?:s\d?|ms\d?|mr|r|sp|d)">.*?<\/div>/g, '')
-    .replace(/<span class="yv-vlbl">.*?<\/span>/g, '');
-  const parts = body.split(/<span class="yv-v" v="(\d+)[^"]*"><\/span>/);
+    .replace(SECTION, '')
+    .replace(/<div class="(?:mr|r|sp|d)">[\s\S]*?<\/div>/g, '')
+    .replace(/<span class="yv-vlbl">[\s\S]*?<\/span>/g, '');
+  const parts = body.split(VERSE);
   const verses = {};
   for (let i = 1; i < parts.length; i += 2) {
-    verses[parts[i]] = parts[i + 1]
-      .replace(/<\/div>/g, ' ')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&#(x?)([0-9a-f]+);/gi, (_, hex, n) => String.fromCodePoint(parseInt(n, hex ? 16 : 10)))
-      .replace(/&[a-z]+;/g, (e) => ENTITIES[e] ?? e)
-      .replace(/\s+/g, ' ')
-      .trim();
+    verses[parts[i]] = textFromHtml(parts[i + 1]);
   }
   return verses;
 };

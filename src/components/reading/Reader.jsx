@@ -30,6 +30,11 @@ const loadChapters = async (day, text) => {
   }
   const { dir } = text;
   const books = new Map();
+  // Headings are optional metadata, never a dependency for scripture or audio.
+  const headingRequest = text.sectionHeadings
+    ? fetch(`${import.meta.env.BASE_URL}bible/${dir}/headings.json`)
+      .then(response => response.ok ? response.json() : {}).catch(() => ({}))
+    : Promise.resolve({});
   await Promise.all(
     [...new Set(day.passages.map(p => p.book))].map(async book => {
       const response = await fetch(`${import.meta.env.BASE_URL}bible/${dir}/${book}.json`);
@@ -37,7 +42,11 @@ const loadChapters = async (day, text) => {
       books.set(book, await response.json());
     })
   );
-  return { chapters: chaptersOf(day).map(c => ({ ...c, verses: selectChapterVerses(c, books.get(c.book)[c.chapter - 1]) })) };
+  const headings = await headingRequest;
+  return { chapters: chaptersOf(day).map(c => ({
+    ...c, verses: selectChapterVerses(c, books.get(c.book)[c.chapter - 1]),
+    headings: headings?.[c.book]?.[c.chapter] || [],
+  })) };
 };
 
 const control = 'min-h-11 min-w-11 px-3 rounded-xl bg-white border border-line text-accent hover:border-muted font-bold flex items-center justify-center gap-2';
@@ -367,11 +376,15 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
             const chapterId = `${c.book}-${c.chapter}`;
             const lastSegment = chapters.findLastIndex(part => part.book === c.book && part.chapter === c.chapter) === segmentIndex;
             const firstSegment = chapters.findIndex(part => part.book === c.book && part.chapter === c.chapter) === segmentIndex;
+            const headings = Array.isArray(c.headings) ? c.headings : [];
+            const firstVerse = c.verses[0]?.[0];
+            const firstHasHeading = headings.some(([n]) => n === firstVerse);
+            const dropCap = <span aria-hidden="true" data-testid="chapter-drop-cap" className="float-left font-display font-bold text-[3.4em] leading-[0.9] text-[var(--num)] mt-1 mr-2.5">{c.chapter}</span>;
             const finished = isChapterDone(new Set(isRead ? [day.date] : []), done, day.date, c);
             return (
               <section key={`${chapterId}-${segmentIndex}`} style={{ fontSize: settings.size, lineHeight: settings.lines }} className="mb-5">
                 <h3 id={firstSegment ? `v-${chapterId}` : undefined} className="sr-only">{bibleBooks[c.book].names[language]} {c.chapter}</h3>
-                <span aria-hidden="true" data-testid="chapter-drop-cap" className="float-left font-display font-bold text-[3.4em] leading-[0.9] text-[var(--num)] mt-1 mr-2.5">{c.chapter}</span>
+                {!firstHasHeading && dropCap}
                 {c.verses.map(([n, verse]) => {
                   const id = `${chapterId}-${n}`;
                   const select = () => {
@@ -381,7 +394,8 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                     }
                     setShared(shared === id ? null : id);
                   };
-                  return (
+                  const verseHeadings = headings.filter(([before]) => before === n);
+                  const verseNode = (
                     <span
                       key={n}
                       id={`v-${id}`}
@@ -401,6 +415,16 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                       <sup className="text-[0.62em] font-bold text-[var(--num)] mr-1">{n}</sup>
                       {verse}
                     </span>
+                  );
+                  if (!verseHeadings.length) return verseNode;
+                  return (
+                    <div key={n} data-verse-block={id} data-verse-length={verse.length + verseHeadings.reduce((sum, [, title]) => sum + title.length, 0)} className="break-inside-avoid">
+                      {verseHeadings.map(([, title, style], i) => (
+                        <h4 key={i} data-testid="bible-section-heading" className={`font-display font-bold leading-tight text-[var(--text)] [break-after:avoid] ${style === 's2' || style === 'qa' ? 'text-[1em] pt-2 pb-1' : 'text-[1.15em] pt-3 pb-1'}`}>{title}</h4>
+                      ))}
+                      {n === firstVerse && dropCap}
+                      {verseNode}
+                    </div>
                   );
                 })}
                 {lastSegment && <button

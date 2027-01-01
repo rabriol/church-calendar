@@ -1,6 +1,6 @@
 import { bookCodes } from '../data/translations';
 import { createResponseCache } from './apiResponseCache';
-import { parseVerses, rankRecordings, clipNarrationTrack } from './recorded';
+import { parseVerses, parseSectionHeadings, rankRecordings, clipNarrationTrack } from './recorded';
 
 const API = 'https://api.youversion.com/v1';
 
@@ -27,6 +27,7 @@ export const loadPassages = async (id, chapters) => {
     chapters: chapters.map((c, i) => ({
       ...c,
       verses: Object.entries(parseVerses(passages[i].content)).map(([n, verse]) => [Number(n), verse]),
+      headings: parseSectionHeadings(passages[i].content),
     })),
   };
 };
