@@ -49,7 +49,7 @@ services:
     # Dashboard is available through an SSH tunnel, never via the public sites.
     ports:
       - '127.0.0.1:13000:3000'
-    networks: [analytics-net, analytics-db-net]
+    networks: [analytics-net, analytics-db-net, analytics-admin]
 
 # Joins the network the whatsapp-bots stack already created, so the
 # Cloudflare Tunnel container running there (whatsapp-bots/docker-compose.yml)
@@ -64,6 +64,9 @@ networks:
 
   analytics-net:
     internal: true
+  # Docker needs a non-internal bridge to publish the loopback port.
+  analytics-admin:
+    driver: bridge
   analytics-db-net:
     internal: true
 volumes:
