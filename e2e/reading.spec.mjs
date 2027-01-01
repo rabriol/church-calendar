@@ -770,3 +770,32 @@ test('displays original BSB headings in pages, scrolling and landscape spreads w
   await expect(page.locator('[data-verse="0-1-1"]')).toHaveCount(1);
   await expect(page.getByTestId('bible-section-heading')).toHaveCount(0);
 });
+
+test('KJV loads recorded narration after saved reading progress and never labels pending audio as device voice', async ({page}) => {
+  // Reproduce resumed reading with an existing verse anchor but no audio
+  // position. Control metadata resolution to assert the pending credit state.
+  await page.addInitScript(() => {
+    window.pendingKjvMetadata = [];
+    window.Audio = class extends EventTarget {
+      constructor() { super(); this.duration = 300; this.dataset = {}; }
+      set src(url) {
+        this._src = url;
+        if (this.onloadedmetadata) window.pendingKjvMetadata.push(() => this.onloadedmetadata?.());
+      }
+      get src() { return this._src; }
+      removeAttribute() { this._src = ''; }
+      load() {}
+      pause() {}
+    };
+  });
+  await page.goto('?lang=en&hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
+  const credits = page.getByTestId('narration-credits');
+  await expect(page.getByText('Loading narration…',{exact:true})).toBeVisible();
+  await expect(credits).not.toContainText("The voice is your device's.");
+  await expect.poll(() => page.evaluate(() => window.pendingKjvMetadata.length)).toBe(3);
+  await page.evaluate(() => window.pendingKjvMetadata.splice(0).forEach(resolve => resolve()));
+  await expect(credits).toContainText('Recorded narration: King James Version');
+  await expect(page.getByText('Chapter audio. This recording has no verse-level synchronization.')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Genesis 21',exact:true})).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-07'].read)).toBe('0-21-12');
+});

@@ -86,3 +86,19 @@ postscripts are not converted into editorial headings. The original verse JSON
 is byte-for-byte unchanged. The headings retain each edition's license and
 credit; NBV heading JSON remains CC BY-SA 4.0, attributed to Biblica, Inc.
 Romanian remains authorized-provider only; no local headings are invented.
+
+### Recorded audio selection on resume
+
+The regular Listen action prefers the existing chapter recording when the
+saved position comes only from reading. A saved exact *audio* verse or an
+explicit Listen-from-this-verse action still requires timed audio (or the
+device voice fallback). The credit does not announce a device voice while
+recorded audio metadata is loading. Chapter recordings still do not
+fabricate verse timestamps or read outside scheduled partial passages.
+
+January 1, 2027: compared all 1,189 KJV chapter URLs against the publisher's
+[chapter manifest](https://www.publicdomainaudiobibles.com/content/mp3/KJV/chapters.json):
+66 books, zero URL mismatches. HTTP range responses for sampled chapters
+(including Psalm 119) returned MP3 data; Psalm 119 recorded playback was
+observed in production. External availability and media compatibility still
+depend on the browser and network.
