@@ -26,6 +26,10 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
   // Where the current track must start once its file is ready
   const startAt = useRef(0);
   const activeClip = useRef(null);
+  const activeTrack = useRef(0);
+  const playIntent = useRef(false);
+  const pendingMediaPlay = useRef(false);
+  const playEpoch = useRef(0);
   const live = useRef({});
 
   useEffect(() => {
@@ -38,6 +42,10 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     setStarted(false);
     setPlaying(false);
     activeClip.current = null;
+    activeTrack.current = 0;
+    playIntent.current = false;
+    pendingMediaPlay.current = false;
+    playEpoch.current++;
     audio.current?.pause();
     const load = async () => {
       const chapters = chaptersOf(day);
@@ -66,6 +74,9 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     return () => {
       cancelled = true;
       activeClip.current = null;
+      playIntent.current = false;
+      pendingMediaPlay.current = false;
+      playEpoch.current++;
       audio.current?.pause();
     };
   }, [enabled, language, versionId, day, canUsePublic, requestKey]);
@@ -73,6 +84,10 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
   // Leaving the reader silences it
   useEffect(
     () => () => {
+      activeClip.current = null;
+      playIntent.current = false;
+      pendingMediaPlay.current = false;
+      playEpoch.current++;
       audio.current?.pause();
       audio.current = null;
     },
@@ -84,35 +99,61 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     const el = new Audio();
     el.addEventListener('timeupdate', () => {
       const clip = activeClip.current;
-      if (!clip || el.seeking || el.readyState < 1) return;
+      if (!clip || el.seeking || el.readyState < 1 || pendingMediaPlay.current) return;
       const relative = Math.max(0, Math.min(clip.duration, el.currentTime - (clip.mediaStart || 0)));
       setTime(relative);
-      if (!el.paused && clip.mediaEnd != null && el.currentTime >= clip.mediaEnd && !el.ended) {
+      if (playIntent.current && !el.paused && clip.mediaEnd != null && el.currentTime >= clip.mediaEnd && !el.ended) {
         activeClip.current = null;
-        el.pause();
         live.current.next();
       }
     });
     el.addEventListener('loadedmetadata', () => {
-      el.currentTime = startAt.current;
+      if (activeClip.current) el.currentTime = startAt.current;
     });
-    el.addEventListener('pause', () => !el.ended && setPlaying(false));
-    el.addEventListener('playing', () => { if (!el.paused) setPlaying(true); });
-    el.addEventListener('error', () => { activeClip.current = null; setPlaying(false); live.current.fail?.(); });
-    el.addEventListener('ended', () => { if (activeClip.current) { activeClip.current = null; live.current.next(); } });
+    // Browsers (notably mobile Safari) may emit pause/abort while replacing
+    // a source. That is not a request to pause the next chapter.
+    el.addEventListener('pause', () => {
+      if (el.ended || pendingMediaPlay.current || !el.paused) return;
+      playIntent.current = false;
+      setPlaying(false);
+    });
+    el.addEventListener('playing', () => {
+      if (!playIntent.current) { el.pause(); return; }
+      if (!el.paused) { pendingMediaPlay.current = false; setPlaying(true); }
+    });
+    el.addEventListener('error', () => {
+      activeClip.current = null;
+      playIntent.current = false;
+      pendingMediaPlay.current = false;
+      playEpoch.current++;
+      setPlaying(false);
+      live.current.fail?.();
+    });
+    el.addEventListener('ended', () => {
+      if (activeClip.current && playIntent.current && el.ended) {
+        activeClip.current = null;
+        live.current.next();
+      }
+    });
     audio.current = el;
     return el;
   };
 
   // Puts the player at `offset` seconds of track `index`, playing if asked
   const go = (index, offset, play, speed = rate) => {
+    if (!tracks?.[index]) return;
     const el = player();
+    const mine = ++playEpoch.current;
+    activeTrack.current = index;
     activeClip.current = tracks[index];
+    playIntent.current = play;
+    pendingMediaPlay.current = play;
+    if (!play) el.pause();
     startAt.current = (tracks[index].mediaStart || 0) + offset;
     if (el.dataset.url !== tracks[index].url) {
       el.dataset.url = tracks[index].url;
       el.src = tracks[index].url;
-    } else {
+    } else if (el.readyState >= 1 || el.readyState == null) {
       el.currentTime = startAt.current;
     }
     el.playbackRate = speed;
@@ -120,24 +161,42 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     setTrack(index);
     setTime(offset);
     setStarted(true);
+    setPlaying(play);
     if (play) {
-      setPlaying(true);
-      el.play().catch((error) => {
+      el.play().then(() => {
+        if (mine === playEpoch.current) pendingMediaPlay.current = false;
+      }).catch((error) => {
+        if (mine !== playEpoch.current) return; // stale play from an old source
         console.error('Could not play the narration:', error);
+        playIntent.current = false;
+        pendingMediaPlay.current = false;
         setPlaying(false);
       });
     }
   };
 
+  const pause = () => {
+    playIntent.current = false;
+    pendingMediaPlay.current = false;
+    playEpoch.current++;
+    activeClip.current = null;
+    audio.current?.pause();
+    setPlaying(false);
+  };
+
   useEffect(() => {
     live.current.fail = () => setFailureKey(requestKey);
     live.current.next = () => {
-      if (track + 1 < (tracks?.length || 0)) go(track + 1, 0, true);
+      const index = activeTrack.current;
+      if (!playIntent.current) return;
+      if (index + 1 < (tracks?.length || 0)) go(index + 1, 0, true);
       else {
+        playIntent.current = false;
+        pendingMediaPlay.current = false;
+        audio.current?.pause();
         setPlaying(false);
-        setStarted(false);
-        setTrack(0);
-        setTime(0);
+        setStarted(true);
+        setTime(tracks?.[index]?.duration || 0);
       }
     };
   });
@@ -165,13 +224,19 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
 
   const seek = (seconds) => {
     const target = locateTime(durations, seconds);
-    go(target.index, target.offset, playing);
+    go(target.index, target.offset, playIntent.current);
   };
 
   return {
     status: !enabled ? 'off' : failed ? 'failed' : tracks ? 'ready' : 'loading',
     index: started && found >= 0 ? found : null,
     playing,
+    trackIndex: track,
+    trackCount: tracks?.length || 0,
+    stepChapter: delta => {
+      const next = activeTrack.current + delta;
+      if (tracks?.[next]) go(next, 0, playIntent.current);
+    },
     rate,
     progress: { elapsed, total, fraction: total ? elapsed / total : 0 },
     title: recording?.title,
@@ -189,12 +254,14 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     verses,
     // Only the verse's start and end are known, so the word is estimated inside it
     position: said && started ? Math.round(said.fraction * verse.length) : null,
-    pause: () => { activeClip.current = null; audio.current?.pause(); setPlaying(false); },
+    pause,
     seek: seconds => { if (durations.length) seek(Math.max(0, Math.min(seconds, total))); },
     toggle: () => {
-      if (playing) {
-        audio.current.pause();
-        setPlaying(false);
+      if (playIntent.current) pause();
+      else if (tracks?.[track] && time >= tracks[track].duration) {
+        // Replay the day's sequence after its final chapter, or the selected
+        // chapter after an explicit seek to its end.
+        go(track === tracks.length - 1 ? 0 : track, 0, true);
       } else go(track, time, true);
     },
     playFrom: (i) => {

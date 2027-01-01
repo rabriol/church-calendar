@@ -10,7 +10,7 @@
 - [ ] The desktop calendar and chapter cards have aligned top/bottom edges and titles; mobile cards stack at natural height.
 - [ ] Reader preserves the large blue chapter drop cap, theme-aware single paper surface, immersive scrolling on phones, editorial reading on portrait tablets, stacked spreads on landscape tablets and original paginated desktop; pagination and resume still work.
 - [ ] Reader opens the selected day’s chapters and resumes the correct chapter; previous/next day navigation stays within the plan, preserves progress and does not mark chapters read. Chapter picker jumps within that day.
-- [ ] Default reader has no player or audio requests. Discreet chapter-header headphones icon opens a compact bottom dock with title, round play/pause, ±10s, speed, seek, close and completion in options; no autoplay. Test open/close, stopped playback and reserved space on all four layouts.
+- [ ] Default reader has no player or audio requests. Discreet chapter-header headphones icon opens a compact bottom dock with title, round play/pause, ±10s, speed, seek, previous/next audio chapter, close and distinct chapter/day completion in options; no autoplay on entry. Test open/close, stopped playback and reserved space on all four layouts.
 - [ ] Narration credit is in a separate bottom-of-page footer, readable and complete, separated from player controls and transcript, with no fixed overlay.
 - [ ] Timed narration highlights and follows the actual spoken verse in the single reading paper; chapter-only audio never fabricates synchronization, no duplicate transcript.
 - [ ] Text settings and verse actions use NCC styling, preserve all actions and settings, and close with their explicit controls; Escape closes settings without turning the page.
@@ -37,3 +37,5 @@
 - [ ] Continuous reader toolbar: verify Back, Reading title, Aa, current date and previous/next day controls are immediately visible and remain reachable after scrolling on phones and both tablet orientations, without opening a disclosure. The date is not a selector; chapter and Bible-version selectors appear only in the reading paper header. Browser assertions cover these controls and the existing reading anchor.
 
 - [ ] Agenda fundraising summary: verify current/goal USD amounts including cents, real zero, missing or incomplete months with no green summary (no borrowed totals), percent and remaining amount, event detail and donate link, all four languages and desktop/mobile bounds. Browser fixtures exercise the Google Sheets loading path; physical-device review and live months without source rows remain pending.
+
+- [ ] Thematic multi-book test: Genesis 1–2 → Psalms 8 → Hebrews 1; chapter selector and skip buttons move both text and audio while paused/playing, auto-transition preserves playback, ±10s remains accurate, marking a chapter does not complete the whole day, and last chapter ends without jumping back.

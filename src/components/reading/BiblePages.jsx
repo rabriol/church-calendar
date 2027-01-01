@@ -34,8 +34,13 @@ const BiblePages = ({ ref, head, initialChapter, tools, audioAction, audioSpace 
   }, []);
 
   const layout = useCallback(() => {
-    const { pageOf } = measure();
-    const node = anchor.current && document.getElementById(`v-${anchor.current}`);
+    const { el, pageOf } = measure();
+    // Chapter headings are screen-reader-only (absolute positioned); locate
+    // the first real verse instead, including partial scheduled chapters.
+    const id = anchor.current;
+    const node = id && (id.split('-').length === 2
+      ? el.querySelector(`[data-verse^="${id}-"]`)
+      : document.getElementById(`v-${id}`));
     show(node ? pageOf(node) : page.current);
   }, [show]);
 

@@ -6,6 +6,12 @@ import { Play } from '../agenda/Icons';
 const RATES = [0.8, 1, 1.25];
 const side = 'min-w-11 min-h-11 rounded-xl font-bold text-sm text-accent hover:bg-soft disabled:opacity-50';
 
+const ChapterSkip = ({ previous = false }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    {previous ? <path d="M5 5h2v14H5zM19 5v14L9 12z" /> : <path d="M17 5h2v14h-2zM5 5v14l10-7z" />}
+  </svg>
+);
+
 const Pause = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
     <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
@@ -14,7 +20,7 @@ const Pause = ({ size = 18 }) => (
 
 // One responsive, on-demand dock for all reader layouts. The reader measures
 // its height so the dock never consumes a verse or the pagination controls.
-export function AudioDock({ panelRef, speech, book, chapter, verseNumber, source, sourceUrl, termsUrl, chapterOnly, exact, disabled, loading, onSeek, onClose, completionAction, r }) {
+export function AudioDock({ panelRef, speech, book, chapter, verseNumber, source, sourceUrl, termsUrl, chapterOnly, exact, disabled, loading, onSeek, onClose, onPreviousChapter, onNextChapter, hasPreviousChapter, hasNextChapter, completionAction, r }) {
   const [more, setMore] = useState(false);
   useEffect(() => {
     if (!more) return;
@@ -37,13 +43,15 @@ export function AudioDock({ panelRef, speech, book, chapter, verseNumber, source
           <button type="button" aria-label={r.audioOptions} aria-expanded={more} onClick={() => setMore(v => !v)} className={`${side} ${more ? 'bg-accent-tint' : ''}`}>···</button>
           <button type="button" aria-label={r.closeAudio} onClick={onClose} className={side + ' text-xl'}>×</button>
         </div>
-        <div className="col-span-2 row-start-3 sm:col-span-1 sm:col-start-2 sm:row-start-1 flex items-center justify-center gap-1 sm:gap-2">
+        <div className="col-span-2 row-start-3 sm:col-span-1 sm:col-start-2 sm:row-start-1 flex items-center justify-center gap-0 sm:gap-1">
           <button type="button" aria-label={`${r.speed}: ${speech.rate}×`} disabled={disabled} onClick={() => speech.changeRate(RATES[(RATES.indexOf(speech.rate) + 1) % RATES.length])} className={side}>{speech.rate}×</button>
+          <button type="button" title={r.previousAudioChapter} aria-label={r.previousAudioChapter} disabled={disabled || !hasPreviousChapter} onClick={onPreviousChapter} className={side + ' flex items-center justify-center'}><ChapterSkip previous /></button>
           <button type="button" aria-label={r.rewind} disabled={disabled} onClick={() => onSeek(elapsed - 10)} className={side}>−10s</button>
           <button type="button" aria-label={speech.playing ? r.pause : r.listen} disabled={disabled} onClick={() => { if (!speech.playing) trackUsage('bible_audio_play_requested'); speech.toggle(); }} className="rounded-full flex items-center justify-center w-12 h-12 bg-accent hover:bg-accent-dark text-white disabled:opacity-50">
             {speech.playing ? <Pause size={24} /> : <Play size={24} />}
           </button>
           <button type="button" aria-label={r.forward} disabled={disabled} onClick={() => onSeek(elapsed + 10)} className={side}>+10s</button>
+          <button type="button" title={r.nextAudioChapter} aria-label={r.nextAudioChapter} disabled={disabled || !hasNextChapter} onClick={onNextChapter} className={side + ' flex items-center justify-center'}><ChapterSkip /></button>
         </div>
         <div className="col-span-2 sm:col-span-3 row-start-2 sm:row-start-2 flex items-center gap-2 text-xs font-semibold text-muted tabular-nums min-w-0">
           <span>{formatClock(elapsed)}</span>

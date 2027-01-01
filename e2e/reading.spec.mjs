@@ -230,12 +230,13 @@ test('opens the planned chapters, navigates reading days and preserves the saved
   await expect(page.getByRole('button',{name:'Próximo dia',exact:true}).first()).toBeDisabled();
 });
 
-test('audio options retain the day completion action', async ({page}) => {
+test('audio options distinguish chapter and entire day completion', async ({page}) => {
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
   const dock = page.getByTestId('audio-dock');
   await dock.getByRole('button',{name:'Opções de áudio'}).click();
-  const mark = dock.getByTestId('audio-completion');
+  const mark = dock.getByTestId('audio-day-completion');
   await expect(mark).toBeVisible();
+  await expect(dock.getByTestId('audio-completion')).toContainText('capítulo');
   await mark.click();
   await expect(mark).toHaveAttribute('aria-pressed','true');
 });
@@ -263,7 +264,7 @@ test('reading progress persists locally after reload and is isolated between bro
   await page.reload();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.read')))).toContain('2027-01-07');
   await page.goto('?hoje=2027-01-07#leitura/ler/2027-01-07/ouvir');
-  await expect(page.getByRole('button',{name:'Lido ✓ (desmarcar)',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Desmarcar todo o dia',exact:true})).toHaveAttribute('aria-pressed','true');
 
   // A separate browser context represents a new user/browser profile.
   const other = await browser.newContext();
@@ -275,7 +276,7 @@ test('reading progress persists locally after reload and is isolated between bro
     });
     await otherPage.goto(page.url());
     await expect(otherPage.getByRole('banner').getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
-    await expect(otherPage.getByRole('button',{name:'Mark as read',exact:true})).toHaveAttribute('aria-pressed','false');
+    await expect(otherPage.getByRole('button',{name:'Mark entire day as read',exact:true})).toHaveAttribute('aria-pressed','false');
     const stored = await otherPage.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.read') || '[]'));
     expect(stored).not.toContain('2027-01-07');
   } finally {
@@ -336,7 +337,7 @@ test('chronological plan uses the historical itinerary in reader and audio with 
   await expect(page).toHaveURL(/#leitura\/plano\/chronological-price\/ler\/2027-01-17\/ouvir$/);
   await expect(page.getByTestId('audio-dock')).toContainText('Gênesis');
   await page.getByTestId('audio-dock').getByRole('button',{name:'Opções de áudio'}).click();
-  await page.getByTestId('audio-completion').click();
+  await page.getByTestId('audio-day-completion').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chronological-price.read')))).toContain('2027-01-17');
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(original);
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.thematic.read'))).toBeNull();
@@ -900,4 +901,96 @@ test('audio dock is opt-in, keeps the paper visible, adapts to every screen and 
   await expect(dock.getByText('A voz é a do seu aparelho.',{exact:true})).toBeVisible();
   await expect(dock.getByRole('button',{name:'Ouvir',exact:true})).toBeEnabled();
   expect(await page.evaluate(() => window.audioPlays)).toBe(plays);
+});
+
+
+test('thematic reading plays Genesis, Psalms and Hebrews in order, and chapter navigation and completion stay in sync', async ({page}, info) => {
+  await page.addInitScript(() => {
+    window.chapterPlays = [];
+    window.Audio = class extends EventTarget {
+      constructor() { super(); this.duration = 60; this.dataset = {}; this.currentTime = 0; this.paused = true; this.ended = false; this.readyState = 1; }
+      set src(url) {
+        const previous = this._src;
+        this._src = url; this.currentSrc = url; this.currentTime = 0; this.paused = true; this.ended = false;
+        if (this.onloadedmetadata) queueMicrotask(() => this.onloadedmetadata?.());
+        else queueMicrotask(() => {
+          this.dispatchEvent(new Event('loadedmetadata'));
+          if (previous) this.dispatchEvent(new Event('pause'));
+        });
+      }
+      get src() { return this._src; }
+      removeAttribute() { this._src = ''; }
+      load() {}
+      play() { this.paused = false; this.ended = false; window.activeNarration = this; window.chapterPlays.push(this._src); this.dispatchEvent(new Event('playing')); return Promise.resolve(); }
+      pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
+      finish() { this.currentTime = this.duration; this.ended = true; this.paused = true; this.dispatchEvent(new Event('timeupdate')); this.dispatchEvent(new Event('pause')); this.dispatchEvent(new Event('ended')); }
+    };
+  });
+  await page.goto('?lang=en&hoje=2027-01-01#leitura/plano/thematic/ler/2027-01-01/0-1/ouvir');
+  const paper = page.getByTestId('bible-pages');
+  const dock = page.getByTestId('audio-dock');
+  const chapter = paper.getByRole('combobox',{name:'Reading chapter'});
+  const heading = dock.getByRole('heading');
+  await expect(dock.getByText('King James Version — Dan Wagner',{exact:true})).toBeVisible();
+  await expect(heading).toHaveText('Genesis 1');
+  await expect(chapter.locator('option')).toHaveText(['Genesis 1','Genesis 2','Psalms 8','Hebrews 1']);
+  // Chapter picker changes both paper and paused audio, without autoplay.
+  await chapter.selectOption('57-1');
+  await expect(heading).toHaveText('Hebrews 1');
+  await expect(chapter).toHaveValue('57-1');
+  await expect(paper.locator('#v-57-1-1')).toBeInViewport();
+  expect(await page.evaluate(() => window.chapterPlays)).toEqual([]);
+  const slider = dock.getByRole('slider',{name:'Audio position'});
+  await expect.poll(async () => Number(await slider.inputValue())).toBe(180);
+  await dock.getByRole('button',{name:'Forward 10 seconds'}).click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBe(190);
+  await expect(dock.getByRole('button',{name:'Next audio chapter'})).toBeDisabled();
+  await dock.getByRole('button',{name:'Previous audio chapter'}).click();
+  await expect(heading).toHaveText('Psalms 8');
+  await expect(chapter).toHaveValue('18-8');
+  await dock.getByRole('button',{name:'Previous audio chapter'}).click();
+  await expect(heading).toHaveText('Genesis 2');
+  await dock.getByRole('button',{name:'Previous audio chapter'}).click();
+  await expect(heading).toHaveText('Genesis 1');
+  await expect(dock.getByRole('button',{name:'Previous audio chapter'})).toBeDisabled();
+  await dock.getByRole('button',{name:'Audio options'}).click();
+  const mark = dock.getByTestId('audio-completion');
+  await expect(mark).toHaveText('Mark chapter as read: Genesis 1');
+  await mark.click();
+  await expect(mark).toHaveAttribute('aria-pressed','true');
+  await expect(dock.getByTestId('audio-day-completion')).toHaveAttribute('aria-pressed','false');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.thematic.chapters')))).toEqual(['2027-01-01:0-1']);
+  await dock.getByRole('button',{name:'Audio options'}).click();
+  await dock.getByRole('button',{name:'Listen',exact:true}).click();
+  for (const [ref,id,url] of [
+    ['Genesis 2','0-2','01_Genesis002.mp3'],
+    ['Psalms 8','18-8','19_Psalms008.mp3'],
+    ['Hebrews 1','57-1','58_Hebrews001.mp3']
+  ]) {
+    await page.evaluate(() => window.activeNarration.finish());
+    await expect(heading).toHaveText(ref);
+    await expect(chapter).toHaveValue(id);
+    await expect(dock.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.chapterPlays.at(-1))).toContain(url);
+  }
+  // Going back or forward during real playback does not pause unexpectedly.
+  await dock.getByRole('button',{name:'Previous audio chapter'}).click();
+  await expect(heading).toHaveText('Psalms 8');
+  await expect(dock.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
+  await dock.getByRole('button',{name:'Next audio chapter'}).click();
+  await expect(heading).toHaveText('Hebrews 1');
+  await expect(dock.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
+  await chapter.selectOption('0-2');
+  await expect(heading).toHaveText('Genesis 2');
+  await expect(dock.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
+  await chapter.selectOption('57-1');
+  await expect(heading).toHaveText('Hebrews 1');
+  await page.evaluate(() => window.activeNarration.finish());
+  await expect(dock.getByRole('button',{name:'Listen',exact:true})).toBeVisible();
+  await expect(heading).toHaveText('Hebrews 1');
+  await expect.poll(async () => Number(await slider.inputValue())).toBe(240);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.thematic.read') || '[]'))).not.toContain('2027-01-01');
+  if (info.project.name === 'mobile') await page.setViewportSize({width:320,height:700});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('thematic-hebrews.png'), animations:'disabled'});
 });
