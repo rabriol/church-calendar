@@ -700,3 +700,47 @@ test('reads the requested local editions and remembers the chosen version', asyn
     await expect(page.getByTestId('chapter-drop-cap').first()).toBeVisible();
   }
 });
+
+
+test('reading plan card keeps its description and touch controls aligned on narrow screens in every language', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'all viewport widths are covered here');
+  for (const lang of ['en','pt','es','ro']) {
+    await page.goto(`?lang=${lang}&hoje=2027-01-01#leitura`);
+    const card = page.getByTestId('reading-plan-card');
+    const label = card.locator('label');
+    const description = card.locator('p').first();
+    const selector = card.getByRole('combobox');
+    const download = card.getByRole('button');
+    await expect(card).toBeVisible();
+    for (const width of [320,390,430,768,1440]) {
+      await page.setViewportSize({width,height:900});
+      await page.evaluate(() => document.fonts.ready);
+      const [bounds, heading, copy, select, pdf] = await Promise.all(
+        [card,label,description,selector,download].map(item => item.boundingBox())
+      );
+      for (const control of [select,pdf]) {
+        expect(control.height).toBeGreaterThanOrEqual(44);
+        expect(control.x).toBeGreaterThanOrEqual(bounds.x);
+        expect(control.x + control.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      }
+      if (width < 1024) {
+        expect(select.y).toBeGreaterThan(copy.y + copy.height);
+        expect(Math.abs(heading.x - select.x)).toBeLessThanOrEqual(1);
+        if (width < 375) {
+          expect(pdf.y).toBeGreaterThan(select.y + select.height);
+          expect(Math.abs(select.width - pdf.width)).toBeLessThanOrEqual(1);
+        } else {
+          expect(Math.abs(select.y - pdf.y)).toBeLessThanOrEqual(1);
+          expect(Math.abs(select.height - pdf.height)).toBeLessThanOrEqual(1);
+          expect(Math.abs(select.width - pdf.width)).toBeLessThanOrEqual(1);
+          expect(pdf.x).toBeGreaterThan(select.x + select.width);
+        }
+      } else {
+        expect(select.x).toBeGreaterThan(heading.x + heading.width);
+        expect(pdf.x).toBeGreaterThan(select.x + select.width);
+        expect(Math.abs(select.y + select.height / 2 - (pdf.y + pdf.height / 2))).toBeLessThanOrEqual(1);
+      }
+      if (lang === 'en' && width === 390) await card.screenshot({path:info.outputPath('reading-plan-card-mobile.png'),animations:'disabled'});
+    }
+  }
+});
