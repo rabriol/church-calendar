@@ -1,3 +1,4 @@
+import AnalyticsPrivacy from './AnalyticsPrivacy';
 import { getReadingStrings } from '../i18n/readingStrings';
 import { getFooterStrings } from '../i18n/footerStrings';
 import { tabHref } from '../utils/siteRoutes';
@@ -38,6 +39,7 @@ export default function AppFooter({ language, tab }) {
           </nav>
         </div>
         <p className="border-t border-white/25 pt-4 text-xs text-accent-tint">© NCC · SDARM</p>
+        <AnalyticsPrivacy language={language} />
       </div>
     </footer>
   );

@@ -32,3 +32,5 @@ npm run build
 - Bible reading: https://bible.sdarmorangevale.com/
 
 Both domains use the same VPS Docker service. See [deployment configuration](docs/deployment.md) for the required Cloudflare Tunnel route.
+
+For optional privacy-conscious analytics on both domains, see [Analytics setup](docs/analytics.md).

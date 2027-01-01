@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { trackUsage } from '../../utils/analytics';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getAgendaStrings } from '../../i18n/agendaStrings';
 import { getReadingStrings } from '../../i18n/readingStrings';
@@ -6,7 +7,7 @@ import { useNow } from '../../hooks/useCalendarEvents';
 import { initializePlanProgress } from '../../utils/planMigration';
 import { readingPlans } from '../../data/readingPlans';
 import { loadPlanChoice, savePlanChoice, planStorageKey } from '../../utils/planStorage';
-import { parseReaderHash, toggleChapter, toggleDay } from '../../utils/progress';
+import { isChapterDone, parseReaderHash, toggleChapter, toggleDay } from '../../utils/progress';
 import { loadPositions } from '../../utils/positions';
 import { adjacentReadingDays, planForHash, planDashboardHref } from '../../utils/readerNavigation';
 import { parseStored, summarize, todayKey } from '../../utils/reading';
@@ -37,6 +38,7 @@ const ReadingPage = () => {
   }, []);
   useEffect(() => { savePlanChoice(plan.id); }, [plan.id]);
   const choosePlan = id => {
+    if (id !== plan.id) trackUsage('bible_plan_changed');
     savePlanChoice(id);
     window.location.hash = planDashboardHref(id);
   };
@@ -72,12 +74,21 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
     }
   };
 
-  const toggle = (date) => save(toggleDay(date, read, done));
+  const toggle = (date) => {
+    const next = toggleDay(date, read, done);
+    if (!read.has(date) && next.read.has(date)) trackUsage('bible_reading_completed', language);
+    save(next);
+  };
 
   const summary = summarize(readingPlan, today, read);
   const reading = readingPlan.find((d) => d.date === opened?.date && d.passages.length);
   const positions = loadPositions(plan.id);
-  const toggleOne = (target) => (chapter) => save(toggleChapter(target, chapter, read, done));
+  const toggleOne = (target) => (chapter) => {
+    const next = toggleChapter(target, chapter, read, done);
+    if (!isChapterDone(read, done, target.date, chapter)) trackUsage('bible_chapter_completed', language);
+    if (!read.has(target.date) && next.read.has(target.date)) trackUsage('bible_reading_completed', language);
+    save(next);
+  };
 
   return (
     <div data-reading-shell className="min-h-screen flex flex-col bg-ground text-ink font-sans text-[15px] leading-[1.45]">

@@ -16,3 +16,5 @@ Check the actual YouVersion configuration for the new origin; Vite reads `VITE_Y
 Reading progress is stored only in each browser origin. New production progress will be stored on bible.sdarmorangevale.com; old data in localhost or another subdomain is not automatically transferred. No data is deleted by the domain change.
 
 English is the default on both sites when there is no valid saved language or explicit `lang` query. Explicit language preferences are saved in `ncc.language` in each origin's localStorage; existing saved preferences are preserved. A cross-host tab link carries the selected language (including Portuguese), and the receiving site saves it. The reading plan choice remains in `leitura2027.plan`; visiting the bare reading URL restores the chosen plan without resetting progress. Clearing site data or switching browser profiles does not transfer these preferences.
+
+Optional Cloudflare Web Analytics and self-hosted Umami setup is documented in [Analytics](analytics.md). Analytics remains disabled until configured.

@@ -1,3 +1,4 @@
+import { trackUsage } from '../../utils/analytics';
 import { translateEventContent } from '../../utils/translateEvent';
 import { googleCalendarUrl, isDonationEvent, mapsUrl } from '../../utils/agenda';
 import { siteName } from '../../data/sites';
@@ -54,7 +55,7 @@ const EventDetail = ({ event, series, now, s, language, onBack, shareUrl, varian
           <button
             type="button"
             aria-label={s.share}
-            onClick={() => shareEvent(event, shareUrl, title)}
+            onClick={() => { trackUsage('agenda_share_click', language); shareEvent(event, shareUrl, title); }}
             className="w-11 h-11 rounded-xl flex items-center justify-center hover:bg-soft"
           >
             <Share />
@@ -82,31 +83,31 @@ const EventDetail = ({ event, series, now, s, language, onBack, shareUrl, varian
 
         <div className={`flex gap-2 ${variant === 'page' ? 'overflow-x-auto no-scrollbar -mx-4 px-4' : 'flex-wrap'}`}>
           {event.youtubeUrl && (
-            <a href={event.youtubeUrl} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
+            <a href={event.youtubeUrl} onClick={() => trackUsage('agenda_youtube_click', language)} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
               <Play />
               {s.watchLive}
             </a>
           )}
           {event.zoomUrl && (
-            <a href={event.zoomUrl} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
+            <a href={event.zoomUrl} onClick={() => trackUsage('agenda_zoom_click', language)} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
               <Video size={18} />
               {s.joinZoom}
             </a>
           )}
           {event.registrationUrl && (
-            <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
+            <a href={event.registrationUrl} onClick={() => trackUsage('agenda_registration_click', language)} target="_blank" rel="noopener noreferrer" className={primaryBtn}>
               <ClipboardCheck size={18} />
               {event.registrationButtonText ? translateEventContent(event.registrationButtonText, language) : s.register}
             </a>
           )}
           {directions && (
-            <a href={directions} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
+            <a href={directions} onClick={() => trackUsage('agenda_directions_click', language)} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
               <Pin size={18} />
               {s.directions}
             </a>
           )}
           {!series && (
-            <a href={googleCalendarUrl(event, shareUrl)} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
+            <a href={googleCalendarUrl(event, shareUrl)} onClick={() => trackUsage('agenda_calendar_add_click', language)} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
               <CalendarPlus size={18} />
               {s.addToCalendar}
             </a>
@@ -115,7 +116,7 @@ const EventDetail = ({ event, series, now, s, language, onBack, shareUrl, varian
             <button
               type="button"
               aria-label={s.share}
-              onClick={() => shareEvent(event, shareUrl, title)}
+              onClick={() => { trackUsage('agenda_share_click', language); shareEvent(event, shareUrl, title); }}
               className="flex-none w-11 h-11 rounded-xl bg-white border border-line hover:border-muted text-ink flex items-center justify-center transition-colors"
             >
               <Share size={18} />
