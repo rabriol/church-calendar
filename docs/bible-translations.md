@@ -46,12 +46,12 @@ Unit tests cover every newly imported book and expected chapter count, catalog p
 For complete chapters, the player can stream published public-domain recordings directly from their original hosts. It does not use R2 or make YouVersion calls for successful public audio playback. Source selection is explicit per version:
 
 - BSB: [Barry Hays, Berean Bible CC0 dedication](https://bereanbible.com/audio/), [chapter M4A files at AudioTreasure](https://audiotreasure.com/content/BSB/index.htm).
-- KJV: [Rev. Dan Wagner (1999), AudioTreasure](https://www.audiotreasure.com/AT_KJVA.htm), human voice, no music, used for noncommercial ministry under [the source terms](https://www.audiotreasure.com/faq.htm). Direct, on-demand chapter streaming only; no copied or rehosted files. Fall back to [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/KJV.html), synthetic recording released to the public domain (2018), for the entire day's reading if the Dan Wagner metadata cannot load.
+- KJV: [Rev. Dan Wagner (1999), AudioTreasure](https://www.audiotreasure.com/AT_KJVA.htm), human voice, no music, used for noncommercial ministry under [the source terms](https://www.audiotreasure.com/faq.htm). Direct, on-demand chapter streaming only; no copied or rehosted files. This replaces the previous synthetic KJV recording. If unavailable, use the existing authorized timed provider/device voice fallback.
 - Reina-Valera 1909: [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/RVA1909.html), synthetic recording released to the public domain (2017).
 
 No complete audio collections are copied into Git or the Docker image. The browser requests metadata only for the selected day's chapters after entering listening mode. Chapter audio has no verse timing metadata, so the player shows a chapter reference and real elapsed seconds, saves chapter/time separately, and does not highlight a guessed verse. Partial chapters and explicit verse jumps retain the existing timed provider/device voice. If the original host is unavailable, use the existing fallbacks. Keep source credits and links. These free links depend on the publishers' continued availability and policies; do not assume permission for high-volume external streaming.
 
-Optional: when a separate, directly reachable HTTPS static audio origin has been provisioned with sufficient existing storage/bandwidth and redistribution permission, set `VITE_PUBLIC_BIBLE_AUDIO_BASE` at build time. The layout is `<base>/bsb/<zero-based-book>-<chapter>.m4a`, `<base>/kjv/<zero-based-book>-<chapter>.mp3`, `<base>/rvr1909/<zero-based-book>-<chapter>.mp3`. Use verified chapter archives and keep each recording's license. Do not route bulk audio through the existing public Cloudflare Tunnel merely to avoid R2: [Cloudflare's Tunnel FAQ](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/) describes limitations on large-file streaming. A DNS-only hostname with direct HTTPS would need separate user approval and provisioning; it has not been configured.
+Optional: when a separate, directly reachable HTTPS static audio origin has been provisioned with sufficient existing storage/bandwidth and redistribution permission, set `VITE_PUBLIC_BIBLE_AUDIO_BASE` at build time. The layout is `<base>/bsb/<zero-based-book>-<chapter>.m4a`, `<base>/rvr1909/<zero-based-book>-<chapter>.mp3`. Use verified chapter archives and keep each recording's license. Do not route bulk audio through the existing public Cloudflare Tunnel merely to avoid R2: [Cloudflare's Tunnel FAQ](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/) describes limitations on large-file streaming. A DNS-only hostname with direct HTTPS would need separate user approval and provisioning; it has not been configured.
 
 Portuguese NBV, Spanish VBL and Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
 
@@ -96,7 +96,7 @@ device voice fallback). The credit does not announce a device voice while
 recorded audio metadata is loading. Chapter recordings still do not
 fabricate verse timestamps or read outside scheduled partial passages.
 
-January 1, 2027: compared all 1,189 KJV chapter URLs against the publisher's
+Before replacing the synthetic KJV recording on January 1, 2027, we compared all 1,189 former KJV chapter URLs against the publisher's
 [chapter manifest](https://www.publicdomainaudiobibles.com/content/mp3/KJV/chapters.json):
 66 books, zero URL mismatches. HTTP range responses for sampled chapters
 (including Psalm 119) returned MP3 data; Psalm 119 recorded playback was
@@ -121,6 +121,7 @@ chapter counts (1,188 listed, all matching); the source's Zechariah 14 URL is
 omitted from its selector but returned a valid MP3 HTTP range response.
 Sampled Genesis 1–2, Psalm 119 and John 1 also returned MP3 data. Chapter-only
 audio remains chapter-only; no timestamps are invented, and a partial
-scheduled passage uses a timed provider/device voice. The existing synthetic
-recording remains available when the human recording cannot load. Its saved
-time offset is never applied to Dan Wagner or vice versa.
+scheduled passage uses a timed provider/device voice. The previous synthetic
+recording is removed from source selection at Rafael's request. Its saved
+time offset is never applied to Dan Wagner. If a chapter fails, the existing
+authorized provider/device voice fallback remains.

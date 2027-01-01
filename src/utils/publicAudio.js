@@ -39,20 +39,6 @@ export const publicAudioSource = (language, versionId) => {
   return null;
 };
 
-// Preserve the old public-domain recording as a fallback and preserve its
-// existing sourceId for saved audio offsets. Never mix narrators in one day.
-export function publicAudioSources(language, versionId) {
-  const primary = publicAudioSource(language, versionId);
-  if (!primary) return [];
-  if (primary.id !== 'kjv-dan-wagner') return [primary];
-  return [primary, {
-    id: 'kjv', title: 'King James Version — Public Domain Audio Bibles', extension: 'mp3',
-    credit: 'PublicDomainAudioBibles.com, synthetic narration (2018), released into the public domain in the USA.',
-    page: PD + '/KJV.html',
-    url: (book, chapter) => `${PD}/content/mp3/KJV/${bookCodes[book]}${pad(chapter, 2)}.mp3`,
-  }];
-}
-
 // Never play a full chapter instead of a precisely scheduled verse interval.
 export const publicAudioAvailable = (language, versionId, chapters) =>
   Boolean(publicAudioSource(language, versionId) && chapters.length && chapters.every(c =>
@@ -89,19 +75,12 @@ export function mediaDuration(url, timeout = 10000) {
 
 export async function loadPublicNarration(language, versionId, chapters, getDuration = mediaDuration, base = '') {
   if (!publicAudioAvailable(language, versionId, chapters)) throw new Error('No exact public chapter recording');
-  let lastError;
-  for (const source of publicAudioSources(language, versionId)) {
-    try {
-      const tracks = await Promise.all(chapters.map(async c => {
-        const url = publicAudioUrl(source, c, base);
-        const duration = await getDuration(url);
-        if (!Number.isFinite(duration) || duration <= 0) throw new Error('Invalid public audio duration');
-        return { book: c.book, chapter: c.chapter, url, duration, timings: [], verses: {} };
-      }));
-      return { title: source.title, credit: source.credit, source: source.page, terms: source.terms, sourceId: source.id, chapterOnly: true, tracks };
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError || new Error('Public audio unavailable');
+  const source = publicAudioSource(language, versionId);
+  const tracks = await Promise.all(chapters.map(async c => {
+    const url = publicAudioUrl(source, c, base);
+    const duration = await getDuration(url);
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error('Invalid public audio duration');
+    return { book: c.book, chapter: c.chapter, url, duration, timings: [], verses: {} };
+  }));
+  return { title: source.title, credit: source.credit, source: source.page, terms: source.terms, sourceId: source.id, chapterOnly: true, tracks };
 }
