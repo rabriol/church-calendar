@@ -746,3 +746,27 @@ test('reading plan card keeps its description and touch controls aligned on narr
     }
   }
 });
+
+test('displays original BSB headings in pages, scrolling and landscape spreads without duplicating verses', async ({page}, info) => {
+  await page.goto('?lang=en&hoje=2027-01-01#leitura/ler/2027-01-01/0-1');
+  const select = page.getByRole('combobox',{name:'Bible version'});
+  await expect(select).toBeVisible();
+  await select.selectOption('local-bsb');
+  const creation = page.locator('[data-verse-block="0-1-1"]');
+  const firstDay = page.locator('[data-verse-block="0-1-3"]');
+  await expect(creation.getByTestId('bible-section-heading')).toHaveText('The Creation');
+  await expect(firstDay.getByTestId('bible-section-heading')).toHaveText('The First Day');
+  await expect(page.locator('[data-verse="0-1-1"]')).toHaveCount(1);
+  await expect(page.locator('[data-verse="0-1-3"]')).toHaveCount(1);
+  await expect(firstDay.locator('[data-verse="0-1-3"]')).not.toContainText('The First Day');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (info.project.name === 'desktop') {
+    await page.setViewportSize({width:950,height:700});
+    await expect(page.getByTestId('bible-spread').first()).toBeVisible();
+    await expect(firstDay.getByTestId('bible-section-heading')).toHaveCount(1);
+    await expect(page.locator('[data-verse="0-1-3"]')).toHaveCount(1);
+  }
+  await select.selectOption('local-kjv');
+  await expect(page.locator('[data-verse="0-1-1"]')).toHaveCount(1);
+  await expect(page.getByTestId('bible-section-heading')).toHaveCount(0);
+});

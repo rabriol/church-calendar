@@ -56,3 +56,33 @@ Optional: when a separate, directly reachable HTTPS static audio origin has been
 Portuguese NBV, Spanish VBL and Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
 
 Validation: original BSB and RVR Genesis 1 metadata observed in browser, KJV chapter URL patterns and RVR 66 book prefixes checked using source players. Unit tests validate URI construction for all 1,189 chapters per edition, correct chapter-only fallback rules and requested-track metadata loading. End-to-end player integration and device/browser playback in NCC remain to be validated after deployment.
+
+## Original section headings
+
+The reader now loads optional, per-edition `headings.json` files. Each record is
+`[beforeVerse, title, USFM/USX style]`, indexed by zero-based book and one-based
+chapter. These are display metadata only, never part of a verse, a share link,
+reading position, or narration. They are shown only when the anchored verse is
+in the scheduled range. A missing heading file must not prevent reading.
+The on-demand YouVersion HTML parser also preserves actual section headings
+in memory when the authorized response includes them; no additional API
+requests or persistent copies are made.
+
+The source inspection found the following (January 1, 2027):
+
+| Edition | Imported headings | Source and source archive SHA-256 |
+|---|---:|---|
+| NBV | 23 (one section title, 22 acrostic labels in Psalm 119) | Exact original USX archive above, 4bf377f2a5a16b58dcd6db34a5b932dc8cc5b89ac98c106208deb790d1a324d6 |
+| BSB | 3,123 | [USFM](https://ebible.org/details.php?id=engbsb), 8395a360cc148d4fb79ec5cb1dfa58d0b5972c0c848d8b443067ccac91baec1c; matching original VPL SHA above |
+| KJV | 22 (Psalm 119 acrostic labels) | [USFM](https://ebible.org/details.php?id=eng-kjv2006), 66d1480f2ce891547d0006cde812eafca759876d74d928b161770475a1e2e56e; matching original VPL SHA above |
+| WEB | 5 (the five books of Psalms) | [Updated 66-book USFM](https://ebible.org/details.php?id=engwebp), b9d3c346ca744451a0061599d800125107ac5ffbfda0a45cbb3a068e3c00c003; matching VPL anchor text verified (5f81ef341eb4e8306a33b4a56a56b6439000d7174aceedac5729a9f433ebb868) |
+| Bíblia Livre, RVR1909, VBL | 0 verified editorial section titles | Inspected eBible.org USFM archives porbr2018, spaRV1909 and spavbl; their canonical texts contain no editorial section markers. No synthetic titles added. |
+
+Use `python3 scripts/import-headings.py ARCHIVE VERSION [MATCHING_VPL_ZIP]`.
+The script verifies the existing verse anchor text against the original USX or
+corresponding VPL export. Notes, cross-references, Psalm superscriptions
+(already part of verse text where applicable), speaker labels and book-end
+postscripts are not converted into editorial headings. The original verse JSON
+is byte-for-byte unchanged. The headings retain each edition's license and
+credit; NBV heading JSON remains CC BY-SA 4.0, attributed to Biblica, Inc.
+Romanian remains authorized-provider only; no local headings are invented.
