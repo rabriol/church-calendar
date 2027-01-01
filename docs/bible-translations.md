@@ -46,7 +46,7 @@ Unit tests cover every newly imported book and expected chapter count, catalog p
 For complete chapters, the player can stream published public-domain recordings directly from their original hosts. It does not use R2 or make YouVersion calls for successful public audio playback. Source selection is explicit per version:
 
 - BSB: [Barry Hays, Berean Bible CC0 dedication](https://bereanbible.com/audio/), [chapter M4A files at AudioTreasure](https://audiotreasure.com/content/BSB/index.htm).
-- KJV: [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/KJV.html), synthetic recording released to the public domain (2018).
+- KJV: [Rev. Dan Wagner (1999), AudioTreasure](https://www.audiotreasure.com/AT_KJVA.htm), human voice, no music, used for noncommercial ministry under [the source terms](https://www.audiotreasure.com/faq.htm). Direct, on-demand chapter streaming only; no copied or rehosted files. Fall back to [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/KJV.html), synthetic recording released to the public domain (2018), for the entire day's reading if the Dan Wagner metadata cannot load.
 - Reina-Valera 1909: [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/RVA1909.html), synthetic recording released to the public domain (2017).
 
 No complete audio collections are copied into Git or the Docker image. The browser requests metadata only for the selected day's chapters after entering listening mode. Chapter audio has no verse timing metadata, so the player shows a chapter reference and real elapsed seconds, saves chapter/time separately, and does not highlight a guessed verse. Partial chapters and explicit verse jumps retain the existing timed provider/device voice. If the original host is unavailable, use the existing fallbacks. Keep source credits and links. These free links depend on the publishers' continued availability and policies; do not assume permission for high-volume external streaming.
@@ -102,3 +102,25 @@ January 1, 2027: compared all 1,189 KJV chapter URLs against the publisher's
 (including Psalm 119) returned MP3 data; Psalm 119 recorded playback was
 observed in production. External availability and media compatibility still
 depend on the browser and network.
+
+
+### Dan Wagner KJV source
+
+The official AudioTreasure voice-only player identifies the 1999 narrator and
+lists the OT and NT MP3 downloads. Its FAQ limits the copyrighted recordings
+to personal and noncommercial ministry use. The original copyright notice,
+transcribed at [Thru the Bible](https://www.mp3bible.ca/), stipulates complete
+copies including the notice and limits charges. NCC streams chapters directly
+from the original authorized source, with credit and a link to the terms; we
+do not copy, edit, commercially distribute, or mirror the MP3s. Any future
+self-hosted archive requires confirming those conditions and streaming rights.
+The optional public-domain static origin never applies to Dan Wagner.
+
+Compared the HTML player catalog to the application's 66 books and canonical
+chapter counts (1,188 listed, all matching); the source's Zechariah 14 URL is
+omitted from its selector but returned a valid MP3 HTTP range response.
+Sampled Genesis 1–2, Psalm 119 and John 1 also returned MP3 data. Chapter-only
+audio remains chapter-only; no timestamps are invented, and a partial
+scheduled passage uses a timed provider/device voice. The existing synthetic
+recording remains available when the human recording cannot load. Its saved
+time offset is never applied to Dan Wagner or vice versa.

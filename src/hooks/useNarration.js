@@ -177,6 +177,7 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
     title: recording?.title,
     chapterOnly: Boolean(recording?.chapterOnly),
     source: recording?.source,
+    terms: recording?.terms,
     sourceId: recording?.sourceId,
     started,
     restoreTime: (seconds) => { const target = locateTime(durations, Math.max(0, Math.min(seconds, total))); go(target.index, target.offset, false); },

@@ -463,6 +463,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
               <p className="font-semibold">{r.narrationNote} {narration.title}.</p>
               <p>{narration.credit}</p>
               {narration.source && <a className="underline" href={narration.source} target="_blank" rel="noopener noreferrer">{r.source}</a>}
+              {narration.terms && <a className="underline" href={narration.terms} target="_blank" rel="noopener noreferrer">{r.audioTerms}</a>}
             </> : <>{!audioLoading && <p>{r.voiceNote}</p>}<p><BibleCredit text={text} copyright={copyright} r={r} /></p></>}
           </div>
         </footer>

@@ -794,7 +794,8 @@ test('KJV loads recorded narration after saved reading progress and never labels
   await expect(credits).not.toContainText("The voice is your device's.");
   await expect.poll(() => page.evaluate(() => window.pendingKjvMetadata.length)).toBe(3);
   await page.evaluate(() => window.pendingKjvMetadata.splice(0).forEach(resolve => resolve()));
-  await expect(credits).toContainText('Recorded narration: King James Version');
+  await expect(credits).toContainText('Recorded narration: King James Version — Dan Wagner');
+  await expect(credits.getByRole('link',{name:'Recording terms of use'})).toHaveAttribute('href','https://www.audiotreasure.com/faq.htm');
   await expect(page.getByText('Chapter audio. This recording has no verse-level synchronization.')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Genesis 21',exact:true})).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.position'))['2027-01-07'].read)).toBe('0-21-12');
