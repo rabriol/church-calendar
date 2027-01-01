@@ -25,17 +25,15 @@ const EventRow = ({ event, s, language, now, selected, onOpen, showSite }) => {
   const ongoing = isEventOngoing(event, now);
   const badges = badgesFor(event, s);
   const meta = event.zoomUrl ? '' : event.location;
-  const donation = isDonationEvent(event);
-  const hasProgress = hasFundraiserProgress(event);
+  const showFundraiser = isDonationEvent(event) && hasFundraiserProgress(event);
   const pct = fundraiserPercent(event);
-  const amount = value => Number.isFinite(value) && value >= 0 ? formatUSD(value) : "—";
 
   return (
     <button
       type="button"
       onClick={() => onOpen(event)}
       aria-current={selected ? 'true' : undefined}
-      className={`w-full text-left px-4 py-3.5 gap-3 items-start min-h-[64px] transition-colors ${donation ? 'grid grid-cols-[68px_minmax(0,1fr)_18px]' : 'flex'} ${
+      className={`w-full text-left px-4 py-3.5 gap-3 items-start min-h-[64px] transition-colors ${showFundraiser ? 'grid grid-cols-[68px_minmax(0,1fr)_18px]' : 'flex'} ${
         selected ? 'bg-accent-tint' : 'bg-white hover:bg-[#FBFAF8]'
       }`}
     >
@@ -71,31 +69,25 @@ const EventRow = ({ event, s, language, now, selected, onOpen, showSite }) => {
         )}
       </span>
       <ChevronRight size={18} className="flex-none mt-1 text-[#9A978F]" />
-      {donation && (
+      {showFundraiser && (
         <span data-testid="fundraiser-summary" className="col-span-3 rounded-xl bg-give-tint/50 p-3 flex flex-col gap-2.5 min-w-0">
           <span className="grid grid-cols-2 gap-3">
             <span className="flex flex-col min-w-0">
               <span className="text-xs text-muted">{s.fundraiserRaised}</span>
-              <span data-testid="fundraiser-raised" className="font-display text-xl sm:text-2xl font-bold leading-tight text-give tabular-nums [overflow-wrap:anywhere]">{amount(event.fundraiserCurrent)}</span>
+              <span data-testid="fundraiser-raised" className="font-display text-xl sm:text-2xl font-bold leading-tight text-give tabular-nums [overflow-wrap:anywhere]">{formatUSD(event.fundraiserCurrent)}</span>
             </span>
             <span className="flex flex-col min-w-0 text-right">
               <span className="text-xs text-muted">{s.fundraiserGoal}</span>
-              <span data-testid="fundraiser-goal" className="font-display text-lg sm:text-xl font-bold leading-tight tabular-nums [overflow-wrap:anywhere]">{Number.isFinite(event.fundraiserGoal) && event.fundraiserGoal > 0 ? amount(event.fundraiserGoal) : "—"}</span>
+              <span data-testid="fundraiser-goal" className="font-display text-lg sm:text-xl font-bold leading-tight tabular-nums [overflow-wrap:anywhere]">{formatUSD(event.fundraiserGoal)}</span>
             </span>
           </span>
-          {hasProgress ? (
-            <>
-              <span role="progressbar" aria-label={s.fundraising} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 rounded-full bg-give-tint overflow-hidden">
-                <span className="block h-full rounded-full bg-give" style={{ width: `${pct}%` }} />
-              </span>
-              <span className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] text-muted">
-                <span className="font-bold text-give">{pct}{s.ofGoal}</span>
-                <span>{s.remaining}: {formatUSD(Math.max(event.fundraiserGoal - event.fundraiserCurrent, 0))}</span>
-              </span>
-            </>
-          ) : (
-            <span className="text-xs text-muted">{event.fundraiserDataLoaded ? s.fundraiserUnavailable : s.fundraiserLoading}</span>
-          )}
+          <span role="progressbar" aria-label={s.fundraising} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 rounded-full bg-give-tint overflow-hidden">
+            <span className="block h-full rounded-full bg-give" style={{ width: `${pct}%` }} />
+          </span>
+          <span className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] text-muted">
+            <span className="font-bold text-give">{pct}{s.ofGoal}</span>
+            <span>{s.remaining}: {formatUSD(Math.max(event.fundraiserGoal - event.fundraiserCurrent, 0))}</span>
+          </span>
         </span>
       )}
     </button>
