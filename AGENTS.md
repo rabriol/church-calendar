@@ -10,3 +10,4 @@ Before changing any user interface, read `docs/design-system/DESIGN_SYSTEM.md`, 
 - Run `npm test` and `npm run build`; follow the UI validation checklist. Record any unverified checks and update the design system only for approved decisions.
 
 - Whenever adding or updating events in the Events spreadsheet, provide fixed translations for changed titles and any new descriptions/location labels in all four Calendar languages (PT/EN/ES/RO) in `src/i18n/titleTranslations.js`. Preserve original wording and proper names; verify translations without relying on the online translation service.
+- Display an event's church only in the dedicated church metadata/badge and location filter, never as an automatically appended title suffix. Preserve official event names and non-redundant qualifiers.
