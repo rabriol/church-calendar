@@ -1077,7 +1077,7 @@ test('groups versions by scripture language, preserves cross-language text choic
   await expect(page.getByRole('combobox',{name:'Versiunea Bibliei'})).toHaveValue('helloao-ron_wp');
 });
 
-test('plays Montoya and the two HelloAO recordings only on request, with chapter navigation', async ({page}) => {
+test('plays Montoya and the three HelloAO recordings only on request, with chapter navigation', async ({page}) => {
   await page.addInitScript(() => {
     window.newAudioRequests=[];
     window.newAudioPlays=[];
@@ -1110,6 +1110,7 @@ test('plays Montoya and the two HelloAO recordings only on request, with chapter
   for(const [lang,label,play,pause,close,id,title,base] of [
     ['en','Bible version','Listen','Pause','Close audio','helloao-ron_wp','Biblia Cornilescu — WordProject','https://audio.bible.helloao.org/api/ron_924/GEN/1/audio/wordproject.mp3'],
     ['en','Bible version','Listen','Pause','Close audio','helloao-cmn_cu1','新标点和合本 — 普通话 (Mandarin)','https://audio.bible.helloao.org/api/cmn_cuv/GEN/1/audio/mandarin.mp3'],
+    ['en','Bible version','Listen','Pause','Close audio','helloao-pan_irv','Punjabi IRV — Davar Partners International','https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv/gen/1.mp3'],
   ]) {
     await page.goto(`?lang=${lang}#leitura/plano/thematic/ler/${date}/0-1`);
     await page.getByRole('combobox',{name:label}).selectOption(id);
@@ -1154,7 +1155,14 @@ test('a failed recorded source never falls back to speech synthesis', async ({pa
   expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
 });
 
-test('Punjabi IRV offers the licensed recording through its source chapter page, never inline device speech', async ({page}) => {
+test('Punjabi IRV exposes the source player on an audio failure and PCV has no audio', async ({page}) => {
+  await page.addInitScript(() => {
+    window.Audio = class extends EventTarget {
+      set src(url){queueMicrotask(()=>this.onerror?.());}
+      removeAttribute(){}
+      load(){}
+    };
+  });
   await page.route('https://bible.helloao.org/api/**',async route=>{
     const [,id,book,number]=new URL(route.request().url()).pathname.match(/^\/api\/([^/]+)\/([^/]+)\/(\d+)\.simple\.json$/)||[];
     if(!id)return route.abort();
@@ -1164,12 +1172,13 @@ test('Punjabi IRV offers the licensed recording through its source chapter page,
   const select=page.getByRole('combobox',{name:'Bible version'});
   await select.selectOption('helloao-pan_irv');
   await expect(page.locator('[data-verse="0-1-1"]')).toBeVisible();
-  await expect(page.getByTestId('reader-audio-toggle')).toHaveCount(0);
-  const external=page.getByTestId('external-audio-link');
+  await page.getByTestId('reader-audio-toggle').click();
+  const dock=page.getByTestId('audio-dock');
+  await expect(dock.getByText('Audio currently unavailable.',{exact:true})).toBeVisible();
+  const external=page.getByTestId('narration-credits').getByRole('link',{name:'Listen on Talking Bibles (opens new tab)'});
   await expect(external).toHaveAttribute('href','https://listen.talkingbibles.org/en/language/pan-0071-04-bb/01_genesis?chapter=1');
-  await page.getByRole('combobox',{name:'Reading chapter'}).selectOption('57-1');
-  await expect(external).toHaveAttribute('href','https://listen.talkingbibles.org/en/language/pan-0071-04-bb/19_hebrews?chapter=1');
   await select.selectOption('helloao-pan_bib');
   await expect(page.getByTestId('external-audio-link')).toHaveCount(0);
+  await expect(page.getByTestId('audio-dock')).toHaveCount(0);
   expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
 });

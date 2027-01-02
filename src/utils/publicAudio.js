@@ -6,6 +6,7 @@ import { bibleBooks } from '../data/bibleBooks.js';
 const MONTOYA = 'https://theaudiopower.com/SRV/Recordings';
 const AO_AUDIO = 'https://audio.bible.helloao.org/api';
 const DAVAR_PAGE = 'https://listen.talkingbibles.org/en/language/pan-0071-04-bb';
+const VACHAN_IRV = 'https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv';
 // Talking Bibles uses separate book numbering for the Old and New Testaments.
 const punjabiBooks = ('01_genesis 02_exodus 03_leviticus 04_numbers 05_deuteronomy 06_joshua 07_judges 08_ruth 09_1-samuel 10_2-samuel 11_1-kings 12_2-kings 13_1-chronicles 14_2-chronicles 15_ezra 16_nehemiah 17_esther 18_job 19_psalms 20_proverbs 21_ecclesiastes 22_song-of-solomon 23_isaiah 24_jeremiah 25_lamentations 26_ezekiel 27_daniel 28_hosea 29_joel 30_amos 31_obadiah 32_jonah 33_micah 34_nahum 35_habakkuk 36_zephaniah 37_haggai 38_zechariah 39_malachi 01_matthew 02_mark 03_luke 04_john 05_acts 06_romans 07_1-corinthians 08_2-corinthians 09_galatians 10_ephesians 11_philippians 12_colossians 13_1-thessalonians 14_2-thessalonians 15_1-timothy 16_2-timothy 17_titus 18_philemon 19_hebrews 20_james 21_1-peter 22_2-peter 23_1-john 24_2-john 25_3-john 26_jude 27_revelation').split(' ');
 const BSB = 'https://audiotreasure.com/content/BSB';
@@ -74,6 +75,13 @@ export const publicAudioSource = (language, versionId) => {
     credit: 'Chinese Union Version (Mandarin narration), AO Lab Free Use Bible API. Original recording streamed from AO Lab; no local copy.',
     page: 'https://bible.helloao.org/docs/', terms: 'https://bible.helloao.org/docs/terms/', directOnly: true,
     url: (book, chapter) => `${AO_AUDIO}/cmn_cuv/${bookCodes[book]}/${chapter}/audio/mandarin.mp3`,
+  };
+  if (versionId === 'helloao-pan_irv') return {
+    id: 'punjabi-irv-davar', title: 'Punjabi IRV — Davar Partners International', extension: 'mp3',
+    credit: 'Punjabi Indian Revised Audio Version, ℗ 2021 Davar Partners International, CC BY-SA 4.0. Indian Revised Version (Eastern Punjabi), © 2017, 2019 Bridge Connectivity Solutions Pvt. Ltd. Audio streamed from the official Vachan/BCS media catalog, resource 6; no local copy.',
+    page: 'https://vachanonline.com/api/audio-bible?resource_id=6',
+    terms: 'https://creativecommons.org/licenses/by-sa/4.0/', directOnly: true,
+    url: (book, chapter) => `${VACHAN_IRV}/${bookCodes[book].toLowerCase()}/${chapter}.mp3`,
   };
   return null;
 };

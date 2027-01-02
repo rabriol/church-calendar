@@ -250,6 +250,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const playingUnit = {book: recorded && narration.book != null ? narration.book : playingBook, chapter: recorded && narration.chapter != null ? narration.chapter : playingChapter};
   const hasPreviousChapter = recorded && narration.trackIndex > 0;
   const hasNextChapter = recorded && narration.trackIndex < narration.trackCount - 1;
+  const externalPlayingAudio = externalAudioPage(text?.id, playingUnit);
   const activeChapterDone = isChapterDone(new Set(isRead ? [day.date] : []), done, day.date, playingUnit);
   const activeVerse = audioOpen && current?.split('-').length === 3 && !(recorded && narration.chapterOnly) ? current : null;
   const passageVerses = spoken.filter(item => item.id.split('-').length === 3);
@@ -519,7 +520,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
               {narration.chapterOnly && <p>{r.chapterAudioNote}</p>}
               {narration.source && <a className="underline" href={narration.source} target="_blank" rel="noopener noreferrer">{r.source}</a>}
               {narration.terms && <a className="underline" href={narration.terms} target="_blank" rel="noopener noreferrer">{r.audioTerms}</a>}
-            </> : <>{!audioLoading && <p>{r.audioUnavailable}</p>}<p><BibleCredit text={text} copyright={copyright} r={r} /></p></>}
+            </> : <>{!audioLoading && <><p>{r.audioUnavailable}</p>{externalPlayingAudio && <a className="underline" href={externalPlayingAudio} target="_blank" rel="noopener noreferrer">{r.externalAudio}</a>}</>}<p><BibleCredit text={text} copyright={copyright} r={r} /></p></>}
           </div>
         </footer>
       )}
