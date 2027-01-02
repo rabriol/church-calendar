@@ -1,4 +1,4 @@
-import { bookCodes, localTexts, preferredOnlineIds } from '../data/translations.js';
+import { bookCodes, localTexts, preferredOnlineIds, helloAOTexts } from '../data/translations.js';
 
 // Keep the legacy local "local" IDs; prefer the requested local
 // alternatives when no choice has been saved or an online version fails.
@@ -18,6 +18,9 @@ const order = (items, ids) => {
 export const orderedLocalVersions = language =>
   order(localTexts(language), localPriority[language] || [])
     .map(({ id, abbreviation, name, displayName }) => ({ id, abbreviation, title: displayName || name }));
+
+export const helloAOVersions = () => helloAOTexts.map(({ id, abbreviation, displayName, language }) => ({ id, abbreviation, title: displayName, language }));
+export const preferredHelloAOVersion = language => helloAOVersions().find(v => v.language === language);
 
 const knownOnlineTitles = {
   129: 'Nova Versão Internacional', 1608: 'Almeida Revista e Atualizada',
@@ -50,10 +53,10 @@ export function buildVersionOptions(language, online, books, selected) {
   const prioritized = order(available.filter(v => preferred.includes(Number(v.id))), preferred);
   const local = orderedLocalVersions(language).map(v => ({ ...v, title: `${v.title} (NCC)` }));
   // The default local edition remains first even when online options are discovered.
-  const first = local.slice(0, 1);
+  const first = local.length ? local.slice(0, 1) : helloAOVersions().filter(v => v.language === language).slice(0, 1);
   const rest = available.filter(v => !preferred.includes(Number(v.id)));
   const seen = new Set();
-  return [...first, ...prioritized, ...local, ...rest, ...(selected ? [selected] : [])]
+  return [...first, ...prioritized, ...local, ...helloAOVersions(), ...rest, ...(selected ? [selected] : [])]
     .filter(v => {
       if (seen.has(String(v.id))) return false;
       seen.add(String(v.id));

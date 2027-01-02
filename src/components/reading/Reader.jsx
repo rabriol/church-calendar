@@ -18,9 +18,11 @@ import TextSettings from './TextSettings';
 import VersionSelect from './VersionSelect';
 import ReadingDayNavigation from './ReadingDayNavigation';
 import { hasYouVersion, loadPassages } from '../../utils/youversion';
+import { loadHelloAOPassages } from '../../utils/helloao';
 import { publicAudioAvailable } from '../../utils/publicAudio';
 
 const loadChapters = async (day, text) => {
+  if (text.helloAO) return loadHelloAOPassages(text, chaptersOf(day));
   if (!text.dir) {
     const data = await loadPassages(text.id, chaptersOf(day));
     return { ...data, chapters: data.chapters.map(c => ({ ...c, verses: selectChapterVerses(c, c.verses) })) };
@@ -112,7 +114,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const spoken = useMemo(
     () =>
       (chapters || []).flatMap((c) => [
-        { id: `${c.book}-${c.chapter}`, text: `${bibleBooks[c.book].names[language]} ${c.chapter}.` },
+        { id: `${c.book}-${c.chapter}`, text: `${c.bookName || bibleBooks[c.book].names[language]} ${c.chapter}.` },
         ...c.verses.map(([n, verse]) => ({ id: `${c.book}-${c.chapter}-${n}`, text: verse })),
       ]),
     [chapters, language]
@@ -121,7 +123,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   // Recorded narration where YouVersion has it; the device voice covers the rest and any failure
   const audioRequested = audioOpen || wasListening;
   const publicAvailable = publicAudioAvailable(language, text?.id, chaptersOf(day));
-  const narration = useNarration(language, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters), requireTimed);
+  const narration = useNarration(language, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters) && !text?.helloAO, requireTimed);
   const recorded = narration.status === 'ready' && Boolean(chapters);
   const speech = recorded ? narration : device;
   const current = speech.index === null ? null : spoken[speech.index]?.id;
@@ -249,7 +251,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   };
 
   const halfVerse = day.passages.some(p => p.fromPart || p.toPart);
-  const canListen = Boolean(chapters && (recorded || canSpeak || hasYouVersion || publicAvailable));
+  const canListen = Boolean(chapters && (recorded || canSpeak || (!text?.helloAO && hasYouVersion) || publicAvailable));
   const audioLoading = audioRequested && Boolean((text && !chapters && !failed) || narration.status === 'loading');
   const playingItem = spoken[speech.index ?? 0];
   const firstChapter = chaptersOf(day)[0];
@@ -459,6 +461,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                       key={n}
                       id={`v-${id}`}
                       data-verse={id}
+                      lang={text.helloAO ? text.voice : undefined}
                       role="button"
                       tabIndex={0}
                       aria-pressed={shared === id}
@@ -480,7 +483,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                   return (
                     <div key={n} data-verse-block={id} data-verse-length={verse.length + verseHeadings.reduce((sum, [, title]) => sum + title.length, 0)} className="break-inside-avoid">
                       {verseHeadings.map(([, title, style], i) => (
-                        <h4 key={i} data-testid="bible-section-heading" className={`font-display font-bold leading-tight text-[var(--text)] [break-after:avoid] ${style === 's2' || style === 'qa' ? 'text-[1em] pt-2 pb-1' : 'text-[1.15em] pt-3 pb-1'}`}>{title}</h4>
+                        <h4 key={i} lang={text.helloAO ? text.voice : undefined} data-testid="bible-section-heading" className={`font-display font-bold leading-tight text-[var(--text)] [break-after:avoid] ${style === 's2' || style === 'qa' ? 'text-[1em] pt-2 pb-1' : 'text-[1.15em] pt-3 pb-1'}`}>{title}</h4>
                       ))}
                       {n === firstVerse && dropCap}
                       {verseNode}
@@ -555,7 +558,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
             <button type="button" aria-label={r.close} className="w-11 h-11 rounded-xl text-xl font-bold text-muted hover:bg-soft" onClick={() => setShared(null)}>×</button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {canListen && (canSpeak || hasYouVersion || (recorded && !narration.chapterOnly)) && (
+            {canListen && (canSpeak || (!text?.helloAO && hasYouVersion) || (recorded && !narration.chapterOnly)) && (
               <button type="button" className="min-h-11 flex-1 rounded-xl bg-white border border-line text-accent px-3 py-2 font-bold text-sm hover:border-muted"
                 onClick={() => {
                   const index = spoken.findIndex(x => x.id === shared);

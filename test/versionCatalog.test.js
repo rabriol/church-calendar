@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVersionOptions, orderedLocalVersions, formatVersionLabel } from '../src/utils/versionCatalog.js';
+import { buildVersionOptions, orderedLocalVersions, preferredHelloAOVersion, helloAOVersions, formatVersionLabel } from '../src/utils/versionCatalog.js';
 import { preferredOnlineIds, externalChapterUrl } from '../src/data/translations.js';
 
 test('prioritizes the requested online editions only from the authorized catalog', () => {
@@ -12,7 +12,8 @@ test('prioritizes the requested online editions only from the authorized catalog
     ];
     const options = buildVersionOptions(language, online, [0]);
     const local = orderedLocalVersions(language)[0];
-    const expected = local ? [local.id, ...ids] : ids;
+    const alternate = local || preferredHelloAOVersion(language);
+    const expected = alternate ? [alternate.id, ...ids] : ids;
     assert.deepEqual(options.slice(0, expected.length).map(v => v.id), expected);
     if (local) assert.equal(options.filter(v => v.id === local.id).length, 1);
     assert.equal(buildVersionOptions(language, [], [0]).some(v => ids.includes(v.id)), false);
@@ -47,4 +48,15 @@ test('keeps saved selections without duplicates and links to the correct online 
     assert.equal(externalChapterUrl(0, 1, language), `https://www.bible.com/bible/${ids[0]}/GEN.1`);
   }
   assert.equal(externalChapterUrl(0, 1, 'pt', 1608), 'https://www.bible.com/bible/1608/GEN.1');
+});
+
+ test('all five HelloAO editions are available independently of UI language', () => {
+  const editions = ['helloao-ron_wp', 'helloao-cmn_cu1', 'helloao-cmn_cbs', 'helloao-pan_irv', 'helloao-pan_bib'];
+  assert.deepEqual(helloAOVersions().map(v => v.id), editions);
+  for (const lang of ['pt','en','es','ro']) {
+    const options = buildVersionOptions(lang, [], [0, 18, 65]);
+    for (const id of editions) assert.equal(options.filter(v => v.id === id).length, 1);
+  }
+  assert.equal(buildVersionOptions('ro', [], [0])[0].id,'helloao-ron_wp');
+  assert.equal(externalChapterUrl(65, 22, 'en', 'helloao-pan_irv'), 'https://ebible.org/pan/copyright.htm');
 });

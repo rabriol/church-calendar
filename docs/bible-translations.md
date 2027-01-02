@@ -20,7 +20,7 @@ Run `python3 scripts/import-bible.py ARCHIVE VERSION_DIRECTORY` with an authoriz
 | Portuguese | NVI (129), ARA (1608) | NBV |
 | English | NIV (111), ESV (59) | KJV, BSB |
 | Spanish | RVR1960 (149), NVI (128) | RVR1909, VBL |
-| Romanian | VDC Cornilescu (191), NTR (126) | Not yet selected |
+| Romanian | VDC Cornilescu (191), NTR (126) | Cornilescu 1924 via HelloAO (on demand) |
 
 These public Bible.com IDs prioritize only editions returned by the authorized YouVersion API catalog for the current language and passage. They do not grant permission to redistribute complete protected Bibles. Their text is fetched on demand using the existing provider, never bulk imported or persisted. Full local hosting requires the relevant publisher's authorization. See [Biblica](https://www.biblica.com/permissions/), [Crossway](https://www.crossway.org/permissions/), [American Bible Society](https://www.americanbible.org/rights-and-permissions/), [SBB](https://www.sbb.org.br/) and the Romanian Bible Society.
 
@@ -85,7 +85,7 @@ corresponding VPL export. Notes, cross-references, Psalm superscriptions
 postscripts are not converted into editorial headings. The original verse JSON
 is byte-for-byte unchanged. The headings retain each edition's license and
 credit; NBV heading JSON remains CC BY-SA 4.0, attributed to Biblica, Inc.
-Romanian remains authorized-provider only; no local headings are invented.
+Romanian remains provider-only; no local headings are invented.
 
 ### Recorded audio selection on resume
 
@@ -150,3 +150,42 @@ Psalm 119, John 1 and Revelation 22. The chapter audio provides actual
 duration, but no verified verse timings; continue using timed
 provider/device fallback for scheduled partial chapters or explicit verse
 jumps. Do not use this recording for the older Bíblia Livre edition.
+
+## HelloAO Free Use Bible API — five editions (2027-01-01 PT)
+
+The existing native version selector offers five new editions regardless of the
+site interface language. The Romanian UI defaults to the Latin-script Cornilescu
+when no edition preference exists; PT/EN/ES defaults, online choices, old IDs,
+reading schedules, and saved positions are unchanged. Mandarin and Punjabi are
+scripture choices, not new Agenda or site interface locales.
+
+| Edition / API ID | Original source / terms | Books / chapters / verses / editorial headings observed |
+|---|---|---:|
+| Cornilescu 1924, Latin script / `ron_wp` | [WordProject edition](https://www.wordproject.org/bibles/ro/index.htm), [source terms](https://www.wordproject.org/contact/new/copyrights.htm); AO catalog marks public domain. Modern revised editions have separate rights; we do not assert blanket redistribution rights for Cornilescu. | 66 / 1189 / 31102 / 0 |
+| Chinese Union Version, simplified / `cmn_cu1` | [eBible.org](https://ebible.org/details.php?id=cmn-cu89s), public domain | 66 / 1189 / 31021 / 7 |
+| Biblica Open Chinese Contemporary Bible, simplified / `cmn_cbs` | [Biblica/eBible.org](https://ebible.org/details.php?id=cmncbs), CC BY-SA 4.0 | 66 / 1189 / 30961 / 2103 |
+| Punjabi Indian Revised Version (2019) / `pan_irv` | [Bridge Connectivity Solutions](https://ebible.org/pan/copyright.htm), CC BY-SA 4.0 | 66 / 1189 / 31104 / 2657 |
+| Open Punjabi Contemporary Version / `pan_bib` | [Biblica/Digital Bible Library](https://app.library.bible/content/38de522697cd8943), CC BY-SA 4.0 per AO catalog | 66 / 1189 / 31103 / 1910 |
+
+Source: [AO Lab catalog](https://bible.helloao.org/api/available_translations.json)
+and [documented chapter endpoints](https://bible.helloao.org/docs/reference/translations/). Verified all five book lists return 66 canonical books and each
+chapter count matches the current plans. Parsed all 5,945 chapters from the
+provider's complete simplified responses for internal validation; no full Bible
+files were added to Git or the deployment. Checked CORS on an Origin request.
+
+Only requested passages are fetched from `bible.helloao.org` using
+`/api/{id}/{book}/{chapter}.simple.json`; no API key, cookies, referer or progress
+records are sent. Normal HTTP caching is allowed; no manual persistent scripture
+store or bulk rescanning in production. Credits and original license links are
+shown in the reader. Heading/verse content is preserved as served; notes,
+formatting and poetry are not rendered. No Unicode normalization of Punjabi.
+Omitted verse numbers are not synthesized. OCCB Isaiah 38 prints 21–22 after 6;
+we preserve this source order and the original IDs rather than renumbering.
+The API must remain reachable for uncached chapters. On failure the selected
+version is retained, with retry and a source link; no misleading silent language
+substitution.
+
+No new recorded audio is licensed or enabled in this change. Narration for the
+new editions uses the user's device voice in ro-RO, zh-CN or pa-IN if supported,
+with the source's native book name; it must not fall back to an unrelated
+YouVersion recording. Current recorded audio for existing editions is unchanged.
