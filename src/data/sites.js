@@ -3,6 +3,7 @@ export const SITES = [
   { id: 'orangevale', name: 'Orangevale' },
   { id: 'ncc', name: 'NCC' },
   { id: 'lakeside', name: 'Lakeside' },
+  { id: 'plymouth-spanish', name: 'Plymouth Spanish' },
 ];
 
 export const siteName = (id) =>

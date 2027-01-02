@@ -24,9 +24,9 @@ export const loadVersion = (language) => {
     const stored = JSON.parse(window.localStorage.getItem(KEY))?.[language];
     const local = localVersions(language).find(v => v.id === stored?.id);
     if (local) return local;
-    const ao = helloAOVersions().find(v => v.id === stored?.id);
+    const ao = helloAOVersions(language).find(v => v.id === stored?.id);
     if (ao) return ao;
-    if (stored && /^\d+$/.test(String(stored.id)) && hasYouVersion) return stored;
+    if (stored && /^\d+$/.test(String(stored.id)) && hasYouVersion && !['zh','pa'].includes(language)) return stored;
   } catch {
     // storage blocked: use the default
   }

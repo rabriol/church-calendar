@@ -1,4 +1,4 @@
-import { isSiteLanguage } from './languageStorage.js';
+import { isSiteLanguage, isAgendaLanguage } from './languageStorage.js';
 
 // Both production hosts are served by the same image. Local development and
 // GitHub Pages retain the existing two-tab hash navigation.
@@ -29,7 +29,7 @@ export function redirectForLocation(location) {
 export function tabHref(tab, location, language) {
   const hostSite = siteForHost(location.hostname);
   if (!hostSite || hostSite === tab) return `#${tab}`;
-  const query = isSiteLanguage(language)
+  const query = (tab === 'agenda' ? isAgendaLanguage(language) : isSiteLanguage(language))
     ? `?lang=${language}` : '';
   return `https://${SITE_HOSTS[tab]}/${query}#${tab}`;
 }

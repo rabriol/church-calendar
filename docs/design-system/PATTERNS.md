@@ -9,7 +9,7 @@
 - **Progress:** use green fill and tinted track, true numerator/denominator; progress annual uses days, daily uses chapters. Display up to one decimal for percentages. Overdue is before today and not completed; today is never overdue. Future days can intentionally be marked completed.
 - **Resume:** prefer the most recently started unfinished reading, even when outside the selected month; fall back to today's unfinished reading, then oldest overdue, then next available. Reading progress is personal and browser-local: persist days, chapters and verse positions using the existing `localStorage` keys (`leitura2027.read`, `leitura2027.chapters`, `leitura2027.position`), restore on reload, and never publish the progress to a shared backend. Different browser profiles/origins maintain independent progress. Existing saved verse IDs and storage keys remain compatible. Completed chapters are excluded from resume candidates.
 - **Empty/loading/error:** use neutral dashed empty cards, existing spinner, yellow notice. Each source plan displays its author and copyright attribution. Explicit digital publication permissions for the thematic and chronological editions remain pending.
-- **Accessibility/localization:** 44px controls, keyboard focus, explicit state labels, semantic buttons/links, readable wrap, all four languages. Keep color supplemental.
+- **Accessibility/localization:** 44px controls, keyboard focus, explicit state labels, semantic buttons/links, readable wrap, four Agenda languages and six Bible languages. Keep color supplemental.
 
 ## Reader and audio player (approved)
 
@@ -21,3 +21,6 @@
 - **Verse actions:** selecting a verse highlights it using the current paper theme and opens a compact floating white action panel with reference, translation, listen-from-here (when available), WhatsApp and dismiss. Do not alter the underlying text or pagination.
 
 - **Annual PDF download (approved):** place the outlined accent download control beside the plan selector. Export the selected plan in the current language, with the NCC logo and brand, year, plan name and all daily readings. Use printable US Letter sheets (two months per sheet), daily checkboxes and the plan's attribution in the footer. Do not export the user's personal progress or biblical translation/audio content.
+
+- Bible language selector: retain native language choices, add Mandarin and Punjabi. Six buttons may wrap into two rows on narrow screens without displacing the reader layout. Bible version choices must belong to the selected language; the Agenda remains in its original four languages.
+- Agenda location filter: Plymouth Spanish uses `plymouth-spanish`, independently of `lakeside`, `orangevale` and `ncc`.

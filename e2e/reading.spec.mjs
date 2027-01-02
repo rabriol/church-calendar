@@ -437,6 +437,7 @@ test('Agenda supports multiple locations with shareable URLs and browser history
   const orangevale = group.getByRole('button',{name:/Orangevale/});
   const ncc = group.getByRole('button',{name:/^NCC/});
   const lakeside = group.getByRole('button',{name:/Lakeside/});
+  const plymouth = group.getByRole('button',{name:/Plymouth Spanish/});
   await expect(all).toHaveAttribute('aria-pressed','true');
   await orangevale.click();
   await ncc.click();
@@ -465,6 +466,11 @@ test('Agenda supports multiple locations with shareable URLs and browser history
   await expect(ncc).toHaveAttribute('aria-pressed','true');
   await page.goForward();
   await expect(orangevale).toHaveAttribute('aria-pressed','false');
+  await all.click();
+  await plymouth.click();
+  await expect(plymouth).toHaveAttribute('aria-pressed','true');
+  await expect(lakeside).toHaveAttribute('aria-pressed','false');
+  expect(new URL(page.url()).searchParams.get('locations')).toBe('plymouth-spanish');
   await all.click();
   await expect(all).toHaveAttribute('aria-pressed','true');
   expect(new URL(page.url()).searchParams.has('locations')).toBe(false);
@@ -701,7 +707,8 @@ test('reads the requested local editions and remembers the chosen version', asyn
 
 test('reading plan card keeps its description and touch controls aligned on narrow screens in every language', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'all viewport widths are covered here');
-  for (const lang of ['en','pt','es','ro']) {
+  test.setTimeout(60000);
+  for (const lang of ['en','pt','es','ro','zh','pa']) {
     await page.goto(`?lang=${lang}&hoje=2027-01-01#leitura`);
     const card = page.getByTestId('reading-plan-card');
     const label = card.locator('label');
@@ -996,7 +1003,7 @@ test('thematic reading plays Genesis, Psalms and Hebrews in order, and chapter n
 });
 
 // A deterministic provider fixture: text is synthetic, not a copied edition.
-test('loads all five HelloAO versions independently of interface language, with source headings and saved choices', async ({page}) => {
+test('HelloAO versions follow the selected Bible language, with source headings and saved choices', async ({page}) => {
   const editions = [
     ['ron_wp','ro-RO','Text demonstrativ'],
     ['cmn_cu1','zh-CN','简体中文示例'],
@@ -1004,42 +1011,52 @@ test('loads all five HelloAO versions independently of interface language, with 
     ['pan_irv','pa-IN','ਪੰਜਾਬੀ ਨਮੂਨਾ'],
     ['pan_bib','pa-IN','ਪੰਜਾਬੀ ਦੂਜਾ ਨਮੂਨਾ'],
   ];
-  const retrieved=[];
   await page.route('https://bible.helloao.org/api/**', async route => {
     const [,id,book,number]=new URL(route.request().url()).pathname.match(/^\/api\/([^/]+)\/([^/]+)\/(\d+)\.simple\.json$/) || [];
     const found=editions.find(v=>v[0]===id);
     if (!found) return route.abort();
-    retrieved.push(id);
     await route.fulfill({json:{translation:{id},book:{id:book, commonName:found[2]},chapter:{number:Number(number),content:[{type:'heading',text:`${found[2]} heading`},{type:'verse',number:1,text:`${found[2]} 1`},{type:'verse',number:3,text:`${found[2]} 3`}]}}});
   });
+  await page.addInitScript(()=>{
+    if(sessionStorage.getItem('stale-version-fixture'))return;
+    sessionStorage.setItem('stale-version-fixture','1');
+    localStorage.setItem('leitura2027.version',JSON.stringify({en:{id:'helloao-pan_bib'},zh:{id:'helloao-pan_irv'}}));
+  });
   await page.goto('?lang=en#leitura/plano/thematic/ler/2027-01-01/0-1');
-  const select=page.getByRole('combobox',{name:'Bible version'});
-  await expect(select).toHaveValue('local-kjv');
-  expect(retrieved).toHaveLength(0);
-  for (const [id, lang, phrase] of editions) {
-    await select.selectOption(`helloao-${id}`);
-    const verse=page.locator('[data-verse="0-1-1"]');
-    await expect(verse).toHaveAttribute('lang',lang);
-    await expect(verse).toContainText(phrase);
-    await expect(page.locator('[data-verse="0-1-2"]')).toHaveCount(0);
-    await expect(page.getByTestId('bible-section-heading').first()).toContainText(phrase);
-    await expect(page.getByTestId('audio-dock')).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('leitura2027.version')).en.id)).toBe(`helloao-${id}`);
+  const header=page.getByRole('banner');
+  await expect(page.getByRole('combobox',{name:'Bible version'})).toHaveValue('local-kjv');
+  for(const [lang,name,label,ids,defaultId] of [
+    ['ro','Română','Versiunea Bibliei',['ron_wp'],'ron_wp'],
+    ['zh','中文（普通话）','圣经译本',['cmn_cu1','cmn_cbs'],'cmn_cu1'],
+    ['pa','ਪੰਜਾਬੀ','ਬਾਈਬਲ ਦਾ ਅਨੁਵਾਦ',['pan_irv','pan_bib'],'pan_irv'],
+  ]) {
+    await header.getByRole('button',{name,exact:true}).click();
+    const select=page.getByRole('combobox',{name:label});
+    await expect(select).toHaveValue(`helloao-${defaultId}`);
+    const values=await select.locator('option').evaluateAll(os=>os.map(o=>o.value));
+    expect(values.filter(v=>v.startsWith('helloao-'))).toEqual(ids.map(id=>`helloao-${id}`));
+    if(lang!=='ro')expect(values).toEqual(ids.map(id=>`helloao-${id}`));
+    for (const id of ids) {
+      const [,locale,phrase]=editions.find(v=>v[0]===id);
+      await select.selectOption(`helloao-${id}`);
+      const verse=page.locator('[data-verse="0-1-1"]');
+      await expect(verse).toHaveAttribute('lang',locale);
+      await expect(verse).toContainText(phrase);
+      await expect(page.locator('[data-verse="0-1-2"]')).toHaveCount(0);
+      await expect(page.getByTestId('bible-section-heading').first()).toContainText(phrase);
+      await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+    await page.reload();
+    await expect(select).toHaveValue(`helloao-${ids.at(-1)}`);
+    await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang',editions.find(v=>v[0]===ids.at(-1))[1]);
   }
-  await page.reload();
-  await expect(select).toHaveValue('helloao-pan_bib');
-  await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang','pa-IN');
   await page.getByTestId('reader-audio-toggle').click();
   await expect(page.getByTestId('audio-dock')).toBeVisible();
-  await expect(page.getByTestId('narration-credits')).toContainText("The voice is your device's");
-  await page.getByTestId('audio-dock').getByRole('button',{name:'Close audio'}).click();
-  await select.selectOption('local-kjv');
-  await expect(page.locator('[data-verse="0-1-1"]')).not.toHaveAttribute('lang','pa-IN');
-  // Romanian interface now defaults to the Latin-script Cornilescu without YouVersion.
-  await page.goto('?lang=ro#leitura/plano/thematic/ler/2027-01-01/0-1');
-  await expect(page.getByRole('combobox',{name:'Versiunea Bibliei'})).toHaveValue('helloao-ron_wp');
-  await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang','ro-RO');
+  await expect(page.getByTestId('narration-credits')).toContainText('ਤੁਹਾਡੇ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼।');
+  await page.getByTestId('audio-dock').getByRole('button',{name:'ਆਡੀਓ ਬੰਦ ਕਰੋ'}).click();
+  await header.getByRole('button',{name:'English',exact:true}).click();
+  await expect(page.getByRole('combobox',{name:'Bible version'})).toHaveValue('local-kjv');
 });
 
 test('plays Montoya and the two HelloAO recordings only on request, with chapter navigation', async ({page}) => {
@@ -1072,22 +1089,22 @@ test('plays Montoya and the two HelloAO recordings only on request, with chapter
   await expect(page.getByTestId('narration-credits')).toContainText('Samuel Montoya');
   expect(await page.evaluate(()=>window.newAudioRequests.includes('https://theaudiopower.com/SRV/Recordings/G%C3%A9nesis%201.mp3'))).toBe(true);
   expect(await page.evaluate(()=>window.newAudioPlays.length)).toBe(0);
-  for(const [id,title,base] of [
-    ['helloao-ron_wp','Biblia Cornilescu — WordProject','https://audio.bible.helloao.org/api/ron_924/GEN/1/audio/wordproject.mp3'],
-    ['helloao-cmn_cu1','新标点和合本 — 普通话 (Mandarin)','https://audio.bible.helloao.org/api/cmn_cuv/GEN/1/audio/mandarin.mp3'],
+  for(const [lang,label,play,pause,close,id,title,base] of [
+    ['ro','Versiunea Bibliei','Ascultă','Pauză','Închide audio','helloao-ron_wp','Biblia Cornilescu — WordProject','https://audio.bible.helloao.org/api/ron_924/GEN/1/audio/wordproject.mp3'],
+    ['zh','圣经译本','聆听','暂停','关闭音频','helloao-cmn_cu1','新标点和合本 — 普通话 (Mandarin)','https://audio.bible.helloao.org/api/cmn_cuv/GEN/1/audio/mandarin.mp3'],
   ]) {
-    await page.goto(`?lang=en#leitura/plano/thematic/ler/${date}/0-1`);
-    await page.getByRole('combobox',{name:'Bible version'}).selectOption(id);
+    await page.goto(`?lang=${lang}#leitura/plano/thematic/ler/${date}/0-1`);
+    await page.getByRole('combobox',{name:label}).selectOption(id);
     await expect(page.locator('[data-verse="0-1-1"]')).toBeVisible();
     const dock=page.getByTestId('audio-dock');
     if(!await dock.isVisible())await page.getByTestId('reader-audio-toggle').click();
     await expect(dock.getByText(title,{exact:true})).toBeVisible();
     await expect(page.getByTestId('narration-credits')).toContainText(title);
     expect(await page.evaluate(url=>window.newAudioRequests.includes(url),base)).toBe(true);
-    await dock.getByRole('button',{name:'Listen',exact:true}).click();
-    await expect(dock.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
-    await dock.getByRole('button',{name:'Pause',exact:true}).click();
-    await dock.getByRole('button',{name:'Close audio'}).click();
+    await dock.getByRole('button',{name:play,exact:true}).click();
+    await expect(dock.getByRole('button',{name:pause,exact:true})).toBeVisible();
+    await dock.getByRole('button',{name:pause,exact:true}).click();
+    await dock.getByRole('button',{name:close}).click();
     await expect(dock).toHaveCount(0);
   }
 });

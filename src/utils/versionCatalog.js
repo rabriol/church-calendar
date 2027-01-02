@@ -19,8 +19,8 @@ export const orderedLocalVersions = language =>
   order(localTexts(language), localPriority[language] || [])
     .map(({ id, abbreviation, name, displayName }) => ({ id, abbreviation, title: displayName || name }));
 
-export const helloAOVersions = () => helloAOTexts.map(({ id, abbreviation, displayName, language }) => ({ id, abbreviation, title: displayName, language }));
-export const preferredHelloAOVersion = language => helloAOVersions().find(v => v.language === language);
+export const helloAOVersions = language => helloAOTexts.filter(text => !language || text.language === language).map(({ id, abbreviation, displayName, language }) => ({ id, abbreviation, title: displayName, language }));
+export const preferredHelloAOVersion = language => helloAOVersions(language)[0];
 
 const knownOnlineTitles = {
   129: 'Nova Versão Internacional', 1608: 'Almeida Revista e Atualizada',
@@ -44,7 +44,8 @@ export function formatVersionLabel(version) {
 // The requested editions are prioritized only if the authorized provider
 // returns them; a public Bible.com ID alone does not imply API access.
 export function buildVersionOptions(language, online, books, selected) {
-  const available = online.filter(v => books.every(book =>
+  const aoOnly = ['zh','pa'].includes(language);
+  const available = (aoOnly ? [] : online).filter(v => books.every(book =>
     !Array.isArray(v.books) || v.books.some(code =>
       (typeof code === 'string' ? code : code?.id || code?.code) === bookCodes[book]
     )
@@ -53,10 +54,12 @@ export function buildVersionOptions(language, online, books, selected) {
   const prioritized = order(available.filter(v => preferred.includes(Number(v.id))), preferred);
   const local = orderedLocalVersions(language).map(v => ({ ...v, title: `${v.title} (NCC)` }));
   // The default local edition remains first even when online options are discovered.
-  const first = local.length ? local.slice(0, 1) : helloAOVersions().filter(v => v.language === language).slice(0, 1);
+  const ao = helloAOVersions(language);
+  const first = local.length ? local.slice(0, 1) : ao.slice(0, 1);
+  const keepSelected = selected && (local.some(v => v.id === selected.id) || ao.some(v => v.id === selected.id) || (!aoOnly && /^\d+$/.test(String(selected.id))));
   const rest = available.filter(v => !preferred.includes(Number(v.id)));
   const seen = new Set();
-  return [...first, ...prioritized, ...local, ...helloAOVersions(), ...rest, ...(selected ? [selected] : [])]
+  return [...first, ...prioritized, ...local, ...ao, ...rest, ...(keepSelected ? [selected] : [])]
     .filter(v => {
       if (seen.has(String(v.id))) return false;
       seen.add(String(v.id));

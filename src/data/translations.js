@@ -36,7 +36,7 @@ export const localText = (language, id) => localTexts(language).find(v => v.id =
 
 // Published chapter API: each translation retains its own text rights. No bulk
 // redistribution or copy of these translations in the repository. New scripture
-// languages are selectable independently of the four existing interface languages.
+// languages are scoped to the selected Bible interface language.
 const aoSource = 'https://bible.helloao.org/api';
 const ccBySa = 'https://creativecommons.org/licenses/by-sa/4.0/';
 export const helloAOTexts = [
@@ -73,7 +73,7 @@ export const bookCodes = (
 // Public Bible.com edition links, not permission to store their contents.
 export const preferredOnlineIds = { pt: [129, 1608], en: [111, 59], es: [149, 128], ro: [191, 126] };
 export const externalChapterUrl = (book, chapter, language, versionId) => {
-  const external = helloAOText(versionId);
+  const external = helloAOText(versionId) || (!versionId && ['zh','pa'].includes(language) && helloAOTexts.find(t => t.language === language));
   if (external) return external.source;
   const id = /^\d+$/.test(String(versionId)) ? versionId : (preferredOnlineIds[language] || preferredOnlineIds.pt)[0];
   return `https://www.bible.com/bible/${id}/${bookCodes[book]}.${chapter}`;

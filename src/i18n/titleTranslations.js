@@ -1,4 +1,4 @@
-// Fixed translations of the event titles in the sheet, so they do not depend on the
+// Fixed translations of event titles and selected descriptions/locations in the sheet, so they do not depend on the
 // online translation service. Keys are the titles as typed (single spaces). Each entry
 // has the three languages other than the one the title is written in.
 // A title that is not listed here is translated online.
@@ -105,6 +105,15 @@ export const titleTranslations = {
   'Trials to Triumph (Annual Camp Meeting)': en('Das Provações ao Triunfo (Reunião Campal Anual)', 'De las Pruebas al Triunfo (Campestre Anual)', 'De la Încercări la Biruință (Tabăra Anuală)'),
   'Trio Renew & Fountain of Light': en('Trio Renew e Fountain of Light', 'Trío Renew y Fountain of Light', 'Trio Renew și Fountain of Light'),
   'VBS 2027': en('Escola Cristã de Férias 2027', 'Escuela Bíblica de Vacaciones 2027', 'Școala Biblică de Vacanță 2027'),
+  'VBS 2027: Case File: CREATION': en('Escola Cristã de Férias 2027: Arquivo de Investigação — CRIAÇÃO', 'Escuela Bíblica de Vacaciones 2027: Expediente — CREACIÓN', 'Școala Biblică de Vacanță 2027: Dosarul — CREAȚIA'),
+  "Young People's Meeting": en('Liga Jovem', 'Reunión de Jóvenes', 'Întâlnirea Tinerilor'),
+  'Lakeside Church': en('Igreja Lakeside', 'Iglesia Lakeside', 'Biserica Lakeside'),
+  'Plymouth Spanish Church': en('Igreja Hispânica de Plymouth', 'Iglesia Hispana de Plymouth', 'Biserica Hispană din Plymouth'),
+  'Time announced in the NCC Weekly Newsletter (January 1, 2027). End time not announced.': en('Horário anunciado no boletim semanal do NCC (1º de janeiro de 2027). Horário de término não divulgado.', 'Horario anunciado en el boletín semanal del NCC (1 de enero de 2027). Hora de finalización no anunciada.', 'Ora a fost anunțată în buletinul săptămânal NCC (1 ianuarie 2027). Ora de încheiere nu a fost anunțată.'),
+  '10:00 AM – Leaders, Treasurers, Secretaries 12:30 PM – Lunch (provided for all attendees) 2:00 PM – Ordained Personnel & Deaconesses, Church Department Leaders 4:00 PM – Sabbath School Workshop End time not announced.': en(
+    '10h – Líderes, tesoureiros e secretários\n12h30 – Almoço (oferecido a todos os participantes)\n14h – Obreiros ordenados, diaconisas e líderes dos departamentos da igreja\n16h – Oficina da Escola Sabatina\nHorário de término não divulgado.',
+    '10:00 – Dirigentes, tesoreros y secretarios\n12:30 – Almuerzo (incluido para todos los asistentes)\n14:00 – Personal ordenado, diaconisas y dirigentes de los departamentos de la iglesia\n16:00 – Taller de Escuela Sabática\nHora de finalización no anunciada.',
+    '10:00 – Conducători, casieri și secretari\n12:30 – Prânz (oferit tuturor participanților)\n14:00 – Personal ordinat, diaconese și conducătorii departamentelor bisericii\n16:00 – Atelier pentru Școala de Sabat\nOra de încheiere nu a fost anunțată.'),
   'Vacation Bible School: Are We There Yet?': en('Escola Cristã de Férias: Já Chegamos?', 'Escuela Bíblica de Vacaciones: ¿Ya Llegamos?', 'Școala Biblică de Vacanță: Am Ajuns?'),
   'VegFest: Missionary Outreach': en('VegFest: Ação Missionária', 'VegFest: Alcance Misionero', 'VegFest: Acțiune Misionară'),
   'Winter Benefit Concert - Whispering Pines School': en('Concerto Beneficente de Inverno - Whispering Pines School', 'Concierto Benéfico de Invierno - Whispering Pines School', 'Concert Caritabil de Iarnă - Whispering Pines School'),

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { trackUsage } from '../../utils/analytics';
+import { isAgendaLanguage } from '../../utils/languageStorage';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getAgendaStrings } from '../../i18n/agendaStrings';
 import { useCalendarEvents, useNow } from '../../hooks/useCalendarEvents';
@@ -43,7 +44,8 @@ const useIsDesktop = () => {
 };
 
 const AgendaPage = () => {
-  const { language, switchLanguage } = useLanguage();
+  const { language: currentLanguage, switchLanguage } = useLanguage();
+  const language = isAgendaLanguage(currentLanguage) ? currentLanguage : 'en';
   const s = getAgendaStrings(language);
   const now = useNow(30000);
   const today = new Date();
@@ -57,9 +59,6 @@ const AgendaPage = () => {
   const isDesktop = useIsDesktop();
   const { events, loading, error } = useCalendarEvents(year, month);
 
-  useEffect(() => {
-    document.documentElement.lang = language === 'pt' ? 'pt-BR' : language;
-  }, [language]);
 
   useEffect(() => {
     const onNavigation = () => {
