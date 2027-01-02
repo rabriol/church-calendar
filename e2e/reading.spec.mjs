@@ -1041,3 +1041,53 @@ test('loads all five HelloAO versions independently of interface language, with 
   await expect(page.getByRole('combobox',{name:'Versiunea Bibliei'})).toHaveValue('helloao-ron_wp');
   await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang','ro-RO');
 });
+
+test('plays Montoya and the two HelloAO recordings only on request, with chapter navigation', async ({page}) => {
+  await page.addInitScript(() => {
+    window.newAudioRequests=[];
+    window.newAudioPlays=[];
+    window.Audio=class extends EventTarget {
+      constructor(){super();this.duration=180;this.dataset={};this.currentTime=0;this.paused=true;this.readyState=1;}
+      set src(url){this._src=url;window.newAudioRequests.push(url);if(this.onloadedmetadata)queueMicrotask(()=>this.onloadedmetadata?.());}
+      get src(){return this._src;}
+      removeAttribute(){this._src='';}
+      load(){}
+      play(){this.paused=false;window.newAudioPlays.push(this._src);this.dispatchEvent(new Event('playing'));return Promise.resolve();}
+      pause(){this.paused=true;this.dispatchEvent(new Event('pause'));}
+    };
+  });
+  await page.route('https://bible.helloao.org/api/**',async route=>{
+    const [,id,book,number]=new URL(route.request().url()).pathname.match(/^\/api\/([^/]+)\/([^/]+)\/(\d+)\.simple\.json$/)||[];
+    if(!id)return route.abort();
+    await route.fulfill({json:{translation:{id},book:{id:book,commonName:book},chapter:{number:Number(number),content:[{type:'verse',number:1,text:'Example text'},{type:'verse',number:2,text:'Example two'}]}}});
+  });
+  const date='2027-01-01';
+  await page.goto(`?lang=es#leitura/plano/thematic/ler/${date}/0-1`);
+  await page.getByRole('combobox',{name:'Versión de la Biblia'}).selectOption('local');
+  await expect(page.locator('[data-verse="0-1-1"]')).toBeVisible();
+  await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.newAudioRequests.length)).toBe(0);
+  await page.getByTestId('reader-audio-toggle').click();
+  await expect(page.getByTestId('audio-dock').getByText('Reina-Valera 1909 — Samuel Montoya',{exact:true})).toBeVisible();
+  await expect(page.getByTestId('narration-credits')).toContainText('Samuel Montoya');
+  expect(await page.evaluate(()=>window.newAudioRequests.includes('https://theaudiopower.com/SRV/Recordings/G%C3%A9nesis%201.mp3'))).toBe(true);
+  expect(await page.evaluate(()=>window.newAudioPlays.length)).toBe(0);
+  for(const [id,title,base] of [
+    ['helloao-ron_wp','Biblia Cornilescu — WordProject','https://audio.bible.helloao.org/api/ron_924/GEN/1/audio/wordproject.mp3'],
+    ['helloao-cmn_cu1','新标点和合本 — 普通话 (Mandarin)','https://audio.bible.helloao.org/api/cmn_cuv/GEN/1/audio/mandarin.mp3'],
+  ]) {
+    await page.goto(`?lang=en#leitura/plano/thematic/ler/${date}/0-1`);
+    await page.getByRole('combobox',{name:'Bible version'}).selectOption(id);
+    await expect(page.locator('[data-verse="0-1-1"]')).toBeVisible();
+    const dock=page.getByTestId('audio-dock');
+    if(!await dock.isVisible())await page.getByTestId('reader-audio-toggle').click();
+    await expect(dock.getByText(title,{exact:true})).toBeVisible();
+    await expect(page.getByTestId('narration-credits')).toContainText(title);
+    expect(await page.evaluate(url=>window.newAudioRequests.includes(url),base)).toBe(true);
+    await dock.getByRole('button',{name:'Listen',exact:true}).click();
+    await expect(dock.getByRole('button',{name:'Pause',exact:true})).toBeVisible();
+    await dock.getByRole('button',{name:'Pause',exact:true}).click();
+    await dock.getByRole('button',{name:'Close audio'}).click();
+    await expect(dock).toHaveCount(0);
+  }
+});

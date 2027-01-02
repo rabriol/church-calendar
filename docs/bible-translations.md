@@ -43,17 +43,19 @@ Unit tests cover every newly imported book and expected chapter count, catalog p
 
 ## No-cost recorded audio
 
-For complete chapters, the player can stream published public-domain recordings directly from their original hosts. It does not use R2 or make YouVersion calls for successful public audio playback. Source selection is explicit per version:
+For complete chapters, the player can stream selected published chapter recordings directly from their source hosts. It does not use R2 or make YouVersion calls for successful public audio playback. Source selection is explicit per version:
 
 - BSB: [Barry Hays, Berean Bible CC0 dedication](https://bereanbible.com/audio/), [chapter M4A files at AudioTreasure](https://audiotreasure.com/content/BSB/index.htm).
 - KJV: [Rev. Dan Wagner (1999), AudioTreasure](https://www.audiotreasure.com/AT_KJVA.htm), human voice, no music, used for noncommercial ministry under [the source terms](https://www.audiotreasure.com/faq.htm). Direct, on-demand chapter streaming only; no copied or rehosted files. This replaces the previous synthetic KJV recording. If unavailable, use the existing authorized timed provider/device voice fallback.
-- Reina-Valera 1909: [Public Domain Audio Bibles](https://www.publicdomainaudiobibles.com/RVA1909.html), synthetic recording released to the public domain (2017).
+- Reina-Valera 1909: [Samuel Montoya, Audio Power](https://theaudiopower.org/translations/rv/), human voice, 1,189 published chapter links. Replaces the previous synthetic recording. Stream the original public download links on demand, do not copy/rehost or claim public-domain recording rights; the source does not state a redistribution license.
+- Cornilescu 1924 / `ron_wp`: WordProject narration via the [AO Lab API](https://bible.helloao.org/docs/terms/), all 1,189 chapter links. Stream the AO CDN, not the original WordProject server (which requests that sites not bulk-link its audio).
+- Chinese Union Version / `cmn_cu1`: Mandarin narration linked by the same chapter API, all 1,189 chapters. Use the `mandarin` track rather than Cantonese. The public audio CDN is a provider-supplied source; direct links only, no local mirror.
 
 No complete audio collections are copied into Git or the Docker image. The browser requests metadata only for the selected day's chapters after entering listening mode. Chapter audio has no verse timing metadata, so the player shows a chapter reference and real elapsed seconds, saves chapter/time separately, and does not highlight a guessed verse. Partial chapters and explicit verse jumps retain the existing timed provider/device voice. If the original host is unavailable, use the existing fallbacks. Keep source credits and links. These free links depend on the publishers' continued availability and policies; do not assume permission for high-volume external streaming.
 
-Optional: when a separate, directly reachable HTTPS static audio origin has been provisioned with sufficient existing storage/bandwidth and redistribution permission, set `VITE_PUBLIC_BIBLE_AUDIO_BASE` at build time. The layout is `<base>/bsb/<zero-based-book>-<chapter>.m4a`, `<base>/rvr1909/<zero-based-book>-<chapter>.mp3`. Use verified chapter archives and keep each recording's license. Do not route bulk audio through the existing public Cloudflare Tunnel merely to avoid R2: [Cloudflare's Tunnel FAQ](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/) describes limitations on large-file streaming. A DNS-only hostname with direct HTTPS would need separate user approval and provisioning; it has not been configured.
+Optional: when a separate, directly reachable HTTPS static audio origin has been provisioned with sufficient existing storage/bandwidth and redistribution permission, set `VITE_PUBLIC_BIBLE_AUDIO_BASE` at build time. The layout is `<base>/bsb/<zero-based-book>-<chapter>.m4a`. Use verified chapter archives and keep each recording's license. Do not route bulk audio through the existing public Cloudflare Tunnel merely to avoid R2: [Cloudflare's Tunnel FAQ](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/) describes limitations on large-file streaming. A DNS-only hostname with direct HTTPS would need separate user approval and provisioning; it has not been configured.
 
-Portuguese NBV uses the CC BY-SA 4.0 recording of IA Dora from only.bible for whole chapters. Portuguese Bíblia Livre, Spanish VBL and Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
+Portuguese NBV uses the CC BY-SA 4.0 recording of IA Dora from only.bible for whole chapters. Portuguese Bíblia Livre, Spanish VBL and the non-Cornilescu Romanian versions continue to use the existing authorized provider/device voice until corresponding redistributable recordings are confirmed. Do not presume public redistribution permission based on availability in YouVersion.
 
 Validation: original BSB and RVR Genesis 1 metadata observed in browser, KJV chapter URL patterns and RVR 66 book prefixes checked using source players. Unit tests validate URI construction for all 1,189 chapters per edition, correct chapter-only fallback rules and requested-track metadata loading. End-to-end player integration and device/browser playback in NCC remain to be validated after deployment.
 
@@ -185,7 +187,15 @@ The API must remain reachable for uncached chapters. On failure the selected
 version is retained, with retry and a source link; no misleading silent language
 substitution.
 
-No new recorded audio is licensed or enabled in this change. Narration for the
-new editions uses the user's device voice in ro-RO, zh-CN or pa-IN if supported,
-with the source's native book name; it must not fall back to an unrelated
-YouVersion recording. Current recorded audio for existing editions is unchanged.
+The Cornilescu and CUV editions now use recorded chapter audio from the AO
+Lab CDN as described above, regardless of interface language. Their 1,189
+links each were compared against the API's complete chapter manifests. CUV
+provides timing metadata for many chapters, but this integration does not use
+it; no verse highlighting is implied for any of these chapter recordings.
+Partial passages, explicit verse starts and unavailable audio continue with
+the matching device voice, where supported. OCCB and the two Punjabi editions
+continue using device voices. No HelloAO edition may fall back to an unrelated
+YouVersion recording. Audio Power's 1,189 RVR1909 links were checked against
+its chapter index, including single-chapter books and accented filenames. No
+permission to redistribute the recordings is assumed; they remain on the
+original providers' hosts.

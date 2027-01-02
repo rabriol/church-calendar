@@ -15,12 +15,19 @@ test('public recording URLs match the published book/chapter conventions', () =>
   assert.equal(dan.url(17,1),'https://www.audiotreasure.com/content/KJV_AT/18Job001.mp3');
   assert.equal(dan.url(21,1),'https://www.audiotreasure.com/content/KJV_AT/22_Song_of_Solomon001.mp3');
   assert.equal(dan.url(37,14),'https://www.audiotreasure.com/content/KJV_AT/38_Zechariah014.mp3');
-  assert.equal(rvr.url(42,1),'https://www.publicdomainaudiobibles.com/content/mp3/RVA1909/43_Juan001.mp3');
-  assert.equal(rvr.url(56,1),'https://www.publicdomainaudiobibles.com/content/mp3/RVA1909/57_Fil001.mp3');
+  assert.equal(rvr.url(42,1),'https://theaudiopower.com/SRV/Recordings/Juan%201.mp3');
+  assert.equal(rvr.url(56,1),'https://theaudiopower.com/SRV/Recordings/Filem%C3%B3n.mp3');
   assert.equal(dora.url(0,1),'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/gen-001.mp3');
   assert.equal(dora.url(18,119),'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/psa-119.mp3');
   assert.equal(dora.url(65,22),'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/rev-022.mp3');
-  for (const source of [bsb,dan,rvr,dora]) {
+  const cornilescu = publicAudioSource('en','helloao-ron_wp');
+  const cuv = publicAudioSource('pt','helloao-cmn_cu1');
+  assert.equal(rvr.url(0,1),'https://theaudiopower.com/SRV/Recordings/G%C3%A9nesis%201.mp3');
+  assert.equal(rvr.url(18,119),'https://theaudiopower.com/SRV/Recordings/Salmos%20119.mp3');
+  assert.equal(rvr.url(30,1),'https://theaudiopower.com/SRV/Recordings/Abd%C3%ADas.mp3');
+  assert.equal(cornilescu.url(0,1),'https://audio.bible.helloao.org/api/ron_924/GEN/1/audio/wordproject.mp3');
+  assert.equal(cuv.url(65,22),'https://audio.bible.helloao.org/api/cmn_cuv/REV/22/audio/mandarin.mp3');
+  for (const source of [bsb,dan,rvr,dora,cornilescu,cuv]) {
     const urls = bibleBooks.flatMap((book,i) => Array.from({length:book.chapters},(_,c)=>source.url(i,c+1)));
     assert.equal(urls.length,1189);
     assert.equal(new Set(urls).size,1189);
@@ -88,4 +95,27 @@ test('Dora streams only exact NBV chapter audio, with rights and source attribut
   assert.deepEqual(urls,['https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/gen-001.mp3']);
   assert.equal(publicAudioUrl(publicAudioSource('pt','local-nbv'),{book:0,chapter:1},'https://audio.example.org/bible/'),urls[0]);
   await assert.rejects(loadPublicNarration('pt','local',[{book:0,chapter:1}],async()=>219));
+});
+
+
+test('new recordings are exact edition matches and direct-only, without fabricated verse timings', async () => {
+  const chapters=[{book:0,chapter:1},{book:18,chapter:8},{book:57,chapter:1}];
+  for (const [language,id,sourceId,host] of [
+    ['es','local','rvr1909-samuel-montoya','theaudiopower.com'],
+    ['en','helloao-ron_wp','cornilescu-wordproject-ao','audio.bible.helloao.org'],
+    ['pt','helloao-cmn_cu1','cuv-mandarin-ao','audio.bible.helloao.org'],
+  ]) {
+    const requested=[];
+    const audio=await loadPublicNarration(language,id,chapters,async url=>{requested.push(url);return 180;},'https://audio.example.org');
+    assert.equal(audio.sourceId,sourceId);
+    assert.equal(audio.chapterOnly,true);
+    assert.equal(audio.tracks.length,3);
+    assert.ok(audio.tracks.every(t=>t.timings.length===0));
+    assert.ok(requested.every(url=>new URL(url).hostname===host));
+    assert.equal(publicAudioAvailable(language,id,[{book:0,chapter:1,fromVerse:2}]),false);
+  }
+  for(const id of ['helloao-cmn_cbs','helloao-pan_bib','helloao-pan_irv']) {
+    assert.equal(publicAudioSource('en',id),null);
+  }
+  assert.equal(publicAudioSource('es','local-vbl'),null);
 });
