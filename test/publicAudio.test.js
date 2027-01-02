@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publicAudioSource, publicAudioAvailable, publicAudioUrl, loadPublicNarration } from '../src/utils/publicAudio.js';
+import { publicAudioSource, publicAudioAvailable, publicAudioUrl, loadPublicNarration, externalAudioPage } from '../src/utils/publicAudio.js';
 import { bibleBooks } from '../src/data/bibleBooks.js';
 
 test('public recording URLs match the published book/chapter conventions', () => {
@@ -118,4 +118,17 @@ test('new recordings are exact edition matches and direct-only, without fabricat
     assert.equal(publicAudioSource('en',id),null);
   }
   assert.equal(publicAudioSource('es','local-vbl'),null);
+});
+
+test('Punjabi IRV links to the matching published recording without bypassing same-origin restrictions', () => {
+  assert.equal(publicAudioSource('pa','helloao-pan_irv'),null);
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:0,chapter:1}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/01_genesis?chapter=1');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:18,chapter:119}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/19_psalms?chapter=119');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:57,chapter:1}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/19_hebrews?chapter=1');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:65,chapter:22}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/27_revelation?chapter=22');
+  assert.equal(externalAudioPage('helloao-pan_bib',{book:0,chapter:1}),null);
+  const urls=bibleBooks.flatMap((book,i)=>Array.from({length:book.chapters},(_,c)=>externalAudioPage('helloao-pan_irv',{book:i,chapter:c+1})));
+  assert.equal(urls.length,1189);
+  assert.equal(new Set(urls).size,1189);
+  assert.ok(urls.every(Boolean));
 });

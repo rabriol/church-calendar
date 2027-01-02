@@ -1,21 +1,33 @@
 import { test, expect } from '@playwright/test';
 
 // Deterministic fixture: no live Sheets, YouVersion or translation-service requests.
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     return ['127.0.0.1','localhost','fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname) ? route.continue() : route.abort();
   });
   await page.clock.setFixedTime(new Date('2025-01-05T18:00:00Z'));
-  await page.addInitScript(() => {
+  const useRecorded = /opens a day detail|keeps the open-Bible reader|follows the actual spoken verse|audio options distinguish|keeps narration attribution|reader maximizes text width|automatic mobile reader scrolls/.test(info.title);
+  await page.addInitScript(({useRecorded,useLocalText}) => {
+    window.deviceSpeechCalls = 0;
+    if (window.speechSynthesis) window.speechSynthesis.speak = () => { window.deviceSpeechCalls++; };
+    if (useRecorded) window.Audio = class extends EventTarget {
+      constructor(){super();this.duration=180;this.dataset={};this.currentTime=0;this.paused=true;this.readyState=1;}
+      set src(url){this._src=url;if(this.onloadedmetadata)queueMicrotask(()=>this.onloadedmetadata?.());}
+      get src(){return this._src;}
+      removeAttribute(){this._src='';}
+      load(){}
+      play(){this.paused=false;this.dispatchEvent(new Event('playing'));return Promise.resolve();}
+      pause(){this.paused=true;this.dispatchEvent(new Event('pause'));}
+    };
     if (sessionStorage.getItem('fixture-initialized')) return;
     sessionStorage.setItem('fixture-initialized', '1');
     localStorage.setItem('ncc.language', 'pt');
-    localStorage.setItem('leitura2027.version', JSON.stringify({pt:{id:'local'}}));
+    localStorage.setItem('leitura2027.version', JSON.stringify({pt:{id:useRecorded && !useLocalText?'local-nbv':'local'}}));
     localStorage.setItem('leitura2027.read', JSON.stringify(['2027-01-01','2027-01-02','2027-01-03','2027-01-04','2027-01-06']));
     localStorage.setItem('leitura2027.chapters', JSON.stringify(['2027-01-07:0-20']));
     localStorage.setItem('leitura2027.position', JSON.stringify({'2027-01-07':{read:'0-21-12',updatedAt:1}}));
-  });
+  },{useRecorded,useLocalText:info.title.includes('keeps the open-Bible reader')});
 });
 
 // These tests exercise the optional original page-turning mode, not the new
@@ -119,6 +131,7 @@ test('keeps the open-Bible reader and opens an unobtrusive dock', async ({page},
   await expect(page.getByText(/^Página 2 de /)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+  await book.getByRole('combobox',{name:'Versão da Bíblia'}).selectOption('local-nbv');
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05/ouvir');
   const dock = page.getByTestId('audio-dock');
   await expect(dock).toBeVisible();
@@ -134,7 +147,7 @@ test('keeps the open-Bible reader and opens an unobtrusive dock', async ({page},
   await page.screenshot({path:info.outputPath('audio-player.png'), animations:'disabled'});
 });
 
-test('follows the actual spoken verse in the single reading paper, including paused seeking', async ({page}, info) => {
+test('follows the actual spoken verse history at chapter level when only chapter audio is available', async ({page}, info) => {
   await page.goto('?hoje=2027-01-05#leitura/plano/traditional');
   await page.evaluate(() => {
     const positions = JSON.parse(localStorage.getItem('leitura2027.position'));
@@ -144,7 +157,8 @@ test('follows the actual spoken verse in the single reading paper, including pau
   await page.goto('?hoje=2027-01-05#leitura/ler/2027-01-05/ouvir');
   const paper = page.getByTestId('bible-pages');
   const active = paper.locator('[data-verse][aria-current="true"]');
-  await expect(active).toHaveAttribute('data-verse','0-14-3');
+  await expect(active).toHaveCount(0);
+  await expect(page.getByTestId('audio-dock').getByRole('heading')).toHaveText('Gênesis 14');
   await expect(paper.locator('#v-0-14-2')).toHaveCount(1);
   await expect(paper.locator('#v-0-14-4')).toHaveCount(1);
   await expect(page.getByTestId('verse-transcript')).toHaveCount(0);
@@ -153,7 +167,7 @@ test('follows the actual spoken verse in the single reading paper, including pau
   const before = Number(await slider.inputValue());
   await dock.getByRole('button',{name:'Avançar 10 segundos'}).click();
   await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(before);
-  await expect(active).toHaveCount(1);
+  await expect(active).toHaveCount(0);
   await expect(dock.getByRole('button',{name:'Pausar',exact:true})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('audio-follow-reader.png'), animations:'disabled'});
 });
@@ -250,7 +264,7 @@ test('keeps narration attribution in normal flow, separate from the dock', async
   const credits = page.getByTestId('narration-credits');
   const paper = page.getByTestId('bible-pages');
   await expect(credits).toBeVisible();
-  await expect(credits).toContainText('A voz é a do seu aparelho.');
+  await expect(credits).toContainText('Nova Bíblia Viva — IA Dora');
   const footerBox = await credits.boundingBox();
   const paperBox = await paper.boundingBox();
   expect(footerBox.y).toBeGreaterThanOrEqual(paperBox.y + paperBox.height);
@@ -340,10 +354,9 @@ test('chronological plan uses the historical itinerary in reader and audio with 
   await daily.getByRole('link',{name:/^(Ler|Continuar lendo)$/}).click();
   await expect(page).toHaveURL(/#leitura\/plano\/chronological-price\/ler\/2027-01-17$/);
   await expect(page.getByTestId('audio-dock')).toHaveCount(0);
-  await page.getByTestId('reader-audio-toggle').click();
-  await expect(page.getByTestId('audio-dock')).toContainText('Gênesis');
-  await page.getByTestId('audio-dock').getByRole('button',{name:'Opções de áudio'}).click();
-  await page.getByTestId('audio-day-completion').click();
+  await expect(page.getByTestId('reader-audio-toggle')).toHaveCount(0);
+  await page.getByRole('link',{name:'Voltar',exact:true}).click();
+  await page.getByRole('region',{name:'Capítulos',exact:true}).getByRole('button',{name:'Marcar como lido',exact:true}).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chronological-price.read')))).toContain('2027-01-17');
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.read'))).toBe(original);
   expect(await page.evaluate(() => localStorage.getItem('leitura2027.thematic.read'))).toBeNull();
@@ -910,9 +923,9 @@ test('audio dock is opt-in, keeps the paper visible, adapts to every screen and 
   await dock.getByRole('button',{name:'Ouvir',exact:true}).click();
   const plays = await page.evaluate(() => window.audioPlays);
   await paper.getByRole('combobox',{name:'Versão da Bíblia'}).selectOption('local');
-  await expect(dock).toBeVisible();
-  await expect(dock.getByText('A voz é a do seu aparelho.',{exact:true})).toBeVisible();
-  await expect(dock.getByRole('button',{name:'Ouvir',exact:true})).toBeEnabled();
+  await expect(dock).toHaveCount(0);
+  await expect(toggle).toHaveCount(0);
+  expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
   expect(await page.evaluate(() => window.audioPlays)).toBe(plays);
 });
 
@@ -1050,9 +1063,9 @@ test('groups versions by scripture language, preserves cross-language text choic
   await page.reload();
   await expect(select).toHaveValue('helloao-pan_bib');
   await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang','pa-IN');
-  await page.getByTestId('reader-audio-toggle').click();
-  await expect(page.getByTestId('narration-credits')).toContainText("The voice is your device's.");
-  await page.getByTestId('audio-dock').getByRole('button',{name:'Close audio'}).click();
+  await expect(page.getByTestId('reader-audio-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
   // Selecting even the current UI language restores its own default edition.
   await header.getByRole('button',{name:'English',exact:true}).click();
   await expect(select).toHaveValue('local-kjv');
@@ -1112,4 +1125,51 @@ test('plays Montoya and the two HelloAO recordings only on request, with chapter
     await dock.getByRole('button',{name:close}).click();
     await expect(dock).toHaveCount(0);
   }
+});
+
+test('unsupported editions and legacy listen links render reading only and never use speech synthesis', async ({page}) => {
+  await page.goto('?lang=pt#leitura/plano/thematic/ler/2027-01-01/0-1/ouvir');
+  const verse = page.locator('[data-verse="0-1-1"]');
+  await expect(verse).toBeVisible();
+  await expect(page.getByTestId('reader-audio-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+  await verse.click();
+  await expect(page.getByRole('button',{name:'Ouvir daqui'})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Compartilhar no WhatsApp'})).toBeVisible();
+  expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
+});
+test('a failed recorded source never falls back to speech synthesis', async ({page}) => {
+  await page.addInitScript(() => {
+    window.Audio = class extends EventTarget {
+      set src(url){queueMicrotask(()=>this.onerror?.());}
+      removeAttribute(){}
+      load(){}
+    };
+  });
+  await page.goto('?lang=en#leitura/plano/thematic/ler/2027-01-01/0-1/ouvir');
+  const dock = page.getByTestId('audio-dock');
+  await expect(dock.getByText('Audio currently unavailable.',{exact:true})).toBeVisible();
+  await expect(dock.getByRole('button',{name:'Listen',exact:true})).toBeDisabled();
+  await expect(page.locator('[data-verse="0-1-1"]')).toBeVisible();
+  expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
+});
+
+test('Punjabi IRV offers the licensed recording through its source chapter page, never inline device speech', async ({page}) => {
+  await page.route('https://bible.helloao.org/api/**',async route=>{
+    const [,id,book,number]=new URL(route.request().url()).pathname.match(/^\/api\/([^/]+)\/([^/]+)\/(\d+)\.simple\.json$/)||[];
+    if(!id)return route.abort();
+    await route.fulfill({json:{translation:{id},book:{id:book,commonName:book},chapter:{number:Number(number),content:[{type:'verse',number:1,text:'Example text'}]}}});
+  });
+  await page.goto('?lang=en#leitura/plano/thematic/ler/2027-01-01/0-1');
+  const select=page.getByRole('combobox',{name:'Bible version'});
+  await select.selectOption('helloao-pan_irv');
+  await expect(page.locator('[data-verse="0-1-1"]')).toBeVisible();
+  await expect(page.getByTestId('reader-audio-toggle')).toHaveCount(0);
+  const external=page.getByTestId('external-audio-link');
+  await expect(external).toHaveAttribute('href','https://listen.talkingbibles.org/en/language/pan-0071-04-bb/01_genesis?chapter=1');
+  await page.getByRole('combobox',{name:'Reading chapter'}).selectOption('57-1');
+  await expect(external).toHaveAttribute('href','https://listen.talkingbibles.org/en/language/pan-0071-04-bb/19_hebrews?chapter=1');
+  await select.selectOption('helloao-pan_bib');
+  await expect(page.getByTestId('external-audio-link')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.deviceSpeechCalls)).toBe(0);
 });

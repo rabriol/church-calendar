@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readingPlan } from '../src/data/readingPlan2027.js';
-import { adjacentReadingDays, readerHref, readerStart, requiresTimedResume } from '../src/utils/readerNavigation.js';
+import { adjacentReadingDays, readerHref, readerStart } from '../src/utils/readerNavigation.js';
 
 const day = readingPlan[6];
 const empty = new Set();
@@ -31,17 +31,4 @@ test('reader navigation preserves existing deep-link format', () => {
   assert.equal(readerHref(day.date), '#leitura/ler/2027-01-07');
   assert.equal(readerHref(day.date,'0-21'), '#leitura/ler/2027-01-07/0-21');
   assert.equal(readerHref(day.date,null,true), '#leitura/ler/2027-01-07/ouvir');
-});
-
-test('ordinary reading progress does not force device voice for chapter recordings', () => {
-  const readingOnly = {read:'0-21-12'};
-  const initial = readerStart(day,false,empty,readingOnly,null);
-  assert.equal(initial.audioAt,'0-21-12');
-  assert.equal(requiresTimedResume(initial,readingOnly),false);
-  const listened = {read:'0-21-12',audio:'0-22-4'};
-  assert.equal(requiresTimedResume(readerStart(day,false,empty,listened,null),listened),true);
-  assert.equal(requiresTimedResume(readerStart(day,false,empty,listened,'0-21'),listened),false);
-  assert.equal(requiresTimedResume(readerStart(day,true,empty,listened,null),listened),false);
-  const alreadyRecorded = {read:'0-21-12',audio:'0-21',audioRecording:{source:'kjv',elapsed:120}};
-  assert.equal(requiresTimedResume(readerStart(day,false,empty,alreadyRecorded,null),alreadyRecorded),false);
 });

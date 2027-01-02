@@ -39,3 +39,5 @@
 - [ ] Agenda fundraising summary: verify current/goal USD amounts including cents, real zero, missing or incomplete months with no green summary (no borrowed totals), percent and remaining amount, event detail and donate link, all four languages and desktop/mobile bounds. Browser fixtures exercise the Google Sheets loading path; physical-device review and live months without source rows remain pending.
 
 - [ ] Thematic multi-book test: Genesis 1–2 → Psalms 8 → Hebrews 1; chapter selector and skip buttons move both text and audio while paused/playing, auto-transition preserves playback, ±10s remains accurate, marking a chapter does not complete the whole day, and last chapter ends without jumping back.
+
+- [ ] Recorded-only audio: check unsupported editions, legacy Listen deep links, verse sharing, version changes while playing, failed recording, and recorded chapter navigation. No device speech or unrelated audio must start.

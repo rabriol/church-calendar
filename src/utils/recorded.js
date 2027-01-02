@@ -65,14 +65,12 @@ export const locateTime = (durations, time) => {
 // The version each language starts on, chosen for having a full recording
 export const PREFERRED = { pt: 129, en: 3034, es: 128, ro: 126 };
 
-// Recordings worth trying, best first: the version being read, then the language's preferred one, then any complete one.
-// Synthetic voices and music editions are left out.
-export const rankRecordings = (list, versionId, language) => {
-  const score = (r) => (r.bible_ids?.includes(versionId) ? 0 : r.bible_ids?.includes(PREFERRED[language]) ? 1 : 2);
-  return list
-    .filter((r) => !/synthetic|music/i.test(r.title || '') && (r.coverage === 'full' || score(r) === 0))
-    .sort((a, b) => score(a) - score(b) || (a.coverage === 'full' ? 0 : 1) - (b.coverage === 'full' ? 0 : 1));
-};
+// Only a recording of the selected edition may be played. Exclude synthetic
+// device/provider voices and music editions; explicit curated sources are separate.
+export const rankRecordings = (list, versionId) => list
+  .filter(r => versionId != null && r.bible_ids?.some(id => String(id) === String(versionId)) &&
+    !/synthetic|music/i.test(r.title || ''))
+  .sort((a,b) => (a.coverage === 'full' ? 0 : 1) - (b.coverage === 'full' ? 0 : 1));
 
 // Convert a full-chapter recording into a scheduled verse interval. Offsets in
 // the returned track/timings are relative to the clip; mediaStart is absolute.

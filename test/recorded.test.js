@@ -32,7 +32,7 @@ test('decodes numbered characters', () => {
   assert.deepEqual(parseVerses('<span class="yv-v" v="1"></span>&#34;My heart&#x2019;s&#34;'), { 1: '"My heart\u2019s"' });
 });
 
-test('prefers the recording of the version being read, then the language default', () => {
+test('requires the exact recorded edition and never substitutes another version', () => {
   const list = [
     { title: 'Synthetic Voice', bible_ids: [111], coverage: 'full' },
     { title: 'NT only', bible_ids: [89], coverage: 'new_testament' },
@@ -40,8 +40,8 @@ test('prefers the recording of the version being read, then the language default
     { title: 'NVI', bible_ids: [128], coverage: 'full' },
   ];
   const titles = (id) => rankRecordings(list, id, 'es').map((r) => r.title);
-  assert.deepEqual(titles(103), ['NBLA', 'NVI']);
-  assert.deepEqual(titles(147), ['NVI', 'NBLA']);
-  assert.deepEqual(titles(89), ['NT only', 'NVI', 'NBLA']);
-  assert.deepEqual(titles(111), ['NVI', 'NBLA']);
+  assert.deepEqual(titles(103), ['NBLA']);
+  assert.deepEqual(titles(147), []);
+  assert.deepEqual(titles(89), ['NT only']);
+  assert.deepEqual(titles(111), []);
 });
