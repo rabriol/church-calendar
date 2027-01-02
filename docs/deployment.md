@@ -11,7 +11,7 @@ In the Cloudflare One dashboard, locate the existing tunnel that serves the cale
 
 The existing GitHub Actions workflows deploy on pushes to `main`: VPS Docker serves at the domain root and GitHub Pages serves at its repository subpath. Localhost/GitHub Pages retain hash-based navigation. No second container or repository is necessary.
 
-Check the actual YouVersion configuration for the new origin; Vite reads `VITE_YOUVERSION_APP_KEY` at build time. Keep credentials out of source control, and configure the allowed site origins if applicable. Audio can fall back to device voices when the recorded narration is unavailable.
+Check the actual YouVersion configuration for the new origin; Vite reads `VITE_YOUVERSION_APP_KEY` at build time. Keep credentials out of source control, and configure the allowed site origins if applicable. Audio is offered only for matching recorded narrations; no device voice fallback.
 
 Reading progress is stored only in each browser origin. New production progress will be stored on bible.sdarmorangevale.com; old data in localhost or another subdomain is not automatically transferred. No data is deleted by the domain change.
 

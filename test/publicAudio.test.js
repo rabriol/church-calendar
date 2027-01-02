@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publicAudioSource, publicAudioAvailable, publicAudioUrl, loadPublicNarration } from '../src/utils/publicAudio.js';
+import { publicAudioSource, publicAudioAvailable, publicAudioUrl, loadPublicNarration, externalAudioPage } from '../src/utils/publicAudio.js';
 import { bibleBooks } from '../src/data/bibleBooks.js';
 
 test('public recording URLs match the published book/chapter conventions', () => {
@@ -22,12 +22,17 @@ test('public recording URLs match the published book/chapter conventions', () =>
   assert.equal(dora.url(65,22),'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora/rev-022.mp3');
   const cornilescu = publicAudioSource('en','helloao-ron_wp');
   const cuv = publicAudioSource('pt','helloao-cmn_cu1');
+  const punjabi = publicAudioSource('pa','helloao-pan_irv');
+  assert.equal(punjabi.url(0,1),'https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv/gen/1.mp3');
+  assert.equal(punjabi.url(18,119),'https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv/psa/119.mp3');
+  assert.equal(punjabi.url(57,1),'https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv/heb/1.mp3');
+  assert.equal(punjabi.url(65,22),'https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv/rev/22.mp3');
   assert.equal(rvr.url(0,1),'https://theaudiopower.com/SRV/Recordings/G%C3%A9nesis%201.mp3');
   assert.equal(rvr.url(18,119),'https://theaudiopower.com/SRV/Recordings/Salmos%20119.mp3');
   assert.equal(rvr.url(30,1),'https://theaudiopower.com/SRV/Recordings/Abd%C3%ADas.mp3');
   assert.equal(cornilescu.url(0,1),'https://audio.bible.helloao.org/api/ron_924/GEN/1/audio/wordproject.mp3');
   assert.equal(cuv.url(65,22),'https://audio.bible.helloao.org/api/cmn_cuv/REV/22/audio/mandarin.mp3');
-  for (const source of [bsb,dan,rvr,dora,cornilescu,cuv]) {
+  for (const source of [bsb,dan,rvr,dora,cornilescu,cuv,punjabi]) {
     const urls = bibleBooks.flatMap((book,i) => Array.from({length:book.chapters},(_,c)=>source.url(i,c+1)));
     assert.equal(urls.length,1189);
     assert.equal(new Set(urls).size,1189);
@@ -104,6 +109,7 @@ test('new recordings are exact edition matches and direct-only, without fabricat
     ['es','local','rvr1909-samuel-montoya','theaudiopower.com'],
     ['en','helloao-ron_wp','cornilescu-wordproject-ao','audio.bible.helloao.org'],
     ['pt','helloao-cmn_cu1','cuv-mandarin-ao','audio.bible.helloao.org'],
+    ['pa','helloao-pan_irv','punjabi-irv-davar','vachan.sgp1.cdn.digitaloceanspaces.com'],
   ]) {
     const requested=[];
     const audio=await loadPublicNarration(language,id,chapters,async url=>{requested.push(url);return 180;},'https://audio.example.org');
@@ -114,8 +120,33 @@ test('new recordings are exact edition matches and direct-only, without fabricat
     assert.ok(requested.every(url=>new URL(url).hostname===host));
     assert.equal(publicAudioAvailable(language,id,[{book:0,chapter:1,fromVerse:2}]),false);
   }
-  for(const id of ['helloao-cmn_cbs','helloao-pan_bib','helloao-pan_irv']) {
+  for(const id of ['helloao-cmn_cbs','helloao-pan_bib']) {
     assert.equal(publicAudioSource('en',id),null);
   }
   assert.equal(publicAudioSource('es','local-vbl'),null);
+});
+
+test('Punjabi IRV links to the matching published recording without bypassing same-origin restrictions', () => {
+  assert.equal(publicAudioSource('pa','helloao-pan_irv').id,'punjabi-irv-davar');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:0,chapter:1}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/01_genesis?chapter=1');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:18,chapter:119}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/19_psalms?chapter=119');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:57,chapter:1}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/19_hebrews?chapter=1');
+  assert.equal(externalAudioPage('helloao-pan_irv',{book:65,chapter:22}),'https://listen.talkingbibles.org/en/language/pan-0071-04-bb/27_revelation?chapter=22');
+  assert.equal(externalAudioPage('helloao-pan_bib',{book:0,chapter:1}),null);
+  const urls=bibleBooks.flatMap((book,i)=>Array.from({length:book.chapters},(_,c)=>externalAudioPage('helloao-pan_irv',{book:i,chapter:c+1})));
+  assert.equal(urls.length,1189);
+  assert.equal(new Set(urls).size,1189);
+  assert.ok(urls.every(Boolean));
+});
+
+test('Punjabi IRV uses the licensed Davar recording from Vachan, never the PCV translation', async () => {
+  const requested=[];
+  const audio=await loadPublicNarration('pa','helloao-pan_irv',[{book:0,chapter:1}],async url=>{requested.push(url);return 325;});
+  assert.equal(audio.sourceId,'punjabi-irv-davar');
+  assert.match(audio.credit,/Davar Partners International/);
+  assert.match(audio.credit,/CC BY-SA 4.0/);
+  assert.equal(audio.terms,'https://creativecommons.org/licenses/by-sa/4.0/');
+  assert.equal(audio.chapterOnly,true);
+  assert.equal(publicAudioSource('pa','helloao-pan_bib'),null);
+  assert.equal(publicAudioUrl(publicAudioSource('pa','helloao-pan_irv'),{book:0,chapter:1},'https://example.org'),requested[0]);
 });

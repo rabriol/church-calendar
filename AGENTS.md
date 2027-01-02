@@ -6,6 +6,7 @@ Before changing any user interface, read `docs/design-system/DESIGN_SYSTEM.md`, 
 - Do not change Agenda's appearance or behavior without explicit approval. Refactoring shared primitives requires visual/behavioral parity, review and tests.
 - Use semantic Tailwind tokens, existing typefaces, spacing, icon and card patterns. Do not introduce additional colors, typography or visual patterns without approval.
 - Reuse components from `src/components/ui/`, the shared header, existing Agenda primitives and icon set where suitable. Keep domain logic separate.
+- Bible playback must use a verified recording matching the selected edition. Never use device text-to-speech or substitute a different edition. Hide audio controls when no matching recording is available.
 - Preserve reading text/audio, localStorage compatibility, URL deep links, progress and accessibility. Do not reset existing data.
 - Run `npm test` and `npm run build`; follow the UI validation checklist. Record any unverified checks and update the design system only for approved decisions.
 

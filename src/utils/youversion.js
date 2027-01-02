@@ -34,7 +34,7 @@ export const loadPassages = async (id, chapters) => {
 
 const narrate = async (recording, versionId, chapters) => {
   // The text shown is the one being read aloud
-  const textId = recording.bible_ids.includes(versionId) ? versionId : recording.bible_ids[0];
+  const textId = versionId;
   const [text, ...audios] = await Promise.all([
     loadPassages(textId, chapters),
     ...chapters.map((c) => get(`audio-bibles/${encodeURIComponent(recording.id)}/books/${bookCodes[c.book]}/chapters/${c.chapter}`)),
@@ -49,11 +49,25 @@ const narrate = async (recording, versionId, chapters) => {
   return { title: recording.title, credit: [recording.copyright, text.copyright].filter(Boolean).join(' '), tracks };
 };
 
-// Narration of the day's chapters in a language, as close to the chosen version as there is. Nothing is stored.
-export const loadNarration = async (language, versionId, chapters) => {
+// Local editions must have an exact provider counterpart, never a language-only fallback.
+export const providerVersionId = (language, id) => /^\d+$/.test(String(id)) ? Number(id) :
+  language === 'en' && id === 'local-bsb' ? 3034 :
+  language === 'en' && id === 'local-kjv' ? 1 :
+  language === 'es' && id === 'local-vbl' ? 3291 :
+  language === 'es' && id === 'local' ? 1718 : null;
+
+const matchingRecordings = async (language, versionId) => {
+  if (versionId == null) return [];
   const list = await get(`audio-bibles?language_ranges[]=${language}&page_size=99`);
+  return rankRecordings(list.data, versionId);
+};
+export const hasMatchingNarration = async (language, versionId) =>
+  (await matchingRecordings(language, versionId)).length > 0;
+
+// Narration of the selected edition only; no alternative translation.
+export const loadNarration = async (language, versionId, chapters) => {
   let failure = new Error(`No narration for ${language}`);
-  for (const recording of rankRecordings(list.data, versionId, language).slice(0, 3)) {
+  for (const recording of (await matchingRecordings(language, versionId)).slice(0, 3)) {
     try {
       return await narrate(recording, versionId, chapters);
     } catch (error) {

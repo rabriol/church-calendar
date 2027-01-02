@@ -1,19 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { locateTime, verseAt, narrationTrackForItem } from '../utils/recorded';
 import { chaptersOf } from '../utils/progress';
-import { hasYouVersion, loadNarration } from '../utils/youversion';
+import { hasYouVersion, loadNarration, providerVersionId, hasMatchingNarration } from '../utils/youversion';
 import { recordedVerses } from '../utils/verseFollow';
 import { loadPublicNarration, publicAudioAvailable } from '../utils/publicAudio';
 
-// Recorded narration with the same controls as useSpeech. `ids` are the reader's items:
+// Recorded narration and chapter controls. `ids` are the reader's items:
 // "book-chapter" for a chapter's introduction, "book-chapter-verse" for each verse.
-export const useNarration = (language, versionId, day, ids, requested, requireTimed = false) => {
-  const canUsePublic = !requireTimed && publicAudioAvailable(language, versionId, chaptersOf(day));
-  // HelloAO text IDs are unrelated to YouVersion; never substitute a
-  // recording from another language/edition after an AO failure.
-  const canUseYouVersion = hasYouVersion && !String(versionId).startsWith('helloao-');
-  const enabled = requested && (canUsePublic || canUseYouVersion);
-  const requestKey = `${language}:${versionId}:${day.date}:${requireTimed}`;
+export const useNarration = (language, versionId, day, ids, requested) => {
+  const canUsePublic = publicAudioAvailable(language, versionId, chaptersOf(day));
+  const providerId = providerVersionId(language, versionId);
+  const canUseYouVersion = hasYouVersion && providerId != null;
+  const requestKey = `${language}:${versionId}:${day.date}`;
+  const [catalog, setCatalog] = useState(null);
+  const providerAvailable = catalog?.key === requestKey && catalog.available;
+  const available = canUsePublic || Boolean(providerAvailable);
+  const availabilityPending = !canUsePublic && canUseYouVersion && catalog?.key !== requestKey;
+  const enabled = requested && available;
+  useEffect(() => {
+    if (canUsePublic || !canUseYouVersion) return undefined;
+    let cancelled = false;
+    hasMatchingNarration(language, providerId)
+      .then(available => !cancelled && setCatalog({key: requestKey, available}))
+      .catch(() => !cancelled && setCatalog({key: requestKey, available: false}));
+    return () => { cancelled = true; };
+  }, [canUsePublic, canUseYouVersion, language, providerId, requestKey]);
   const [result, setResult] = useState(null);
   const recording = result?.key === requestKey ? result.data : null;
   const tracks = recording?.tracks || null;
@@ -60,18 +71,12 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
         }
       }
       if (!canUseYouVersion) throw new Error('No available recorded narration');
-      // Local IDs are not provider Bible IDs. Match known English editions.
-      const providerId = versionId === 'local-bsb' ? 3034 :
-        versionId === 'local-kjv' ? 1 :
-        versionId === 'local-vbl' ? 3291 :
-        language === 'es' && versionId === 'local' ? 1718 :
-        /^\d+$/.test(String(versionId)) ? Number(versionId) : null;
       return loadNarration(language, providerId, chapters);
     };
     load()
       .then(data => !cancelled && setResult({ key: requestKey, data }))
       .catch(error => {
-        console.error('Narration unavailable, using the device voice:', error);
+        console.error('Narration unavailable:', error);
         if (!cancelled) setFailureKey(requestKey);
       });
     return () => {
@@ -231,6 +236,7 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
   };
 
   return {
+    available, availabilityPending,
     status: !enabled ? 'off' : failed ? 'failed' : tracks ? 'ready' : 'loading',
     index: started && found >= 0 ? found : null,
     playing,

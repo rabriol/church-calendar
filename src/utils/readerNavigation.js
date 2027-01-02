@@ -21,12 +21,6 @@ export function readerStart(day, isRead, done, saved, requestedChapter) {
   return { readAt, audioAt: explicit || progress.audioPosition || readAt, chapter: readAt.split('-').slice(0, 2).join('-') };
 }
 
-// A saved reading verse is not a request for verse-synchronized audio. Only
-// a valid, previously saved audio verse requires the timed recording/device
-// path; a normal Listen action can resume its chapter using recorded audio.
-export const requiresTimedResume = (initial, saved) =>
-  Boolean(initial.audioAt?.split('-').length === 3 && saved?.audio === initial.audioAt);
-
 // A reader link is plan-specific; bare #leitura uses the browser's preferred plan.
 export const planDashboardHref = planId => `#leitura/plano/${planId}`;
 export const planForHash = (hash, preferred) => {

@@ -5,6 +5,10 @@ import { bibleBooks } from '../data/bibleBooks.js';
 // restrictions vary per provider; do not copy or mirror direct-only recordings.
 const MONTOYA = 'https://theaudiopower.com/SRV/Recordings';
 const AO_AUDIO = 'https://audio.bible.helloao.org/api';
+const DAVAR_PAGE = 'https://listen.talkingbibles.org/en/language/pan-0071-04-bb';
+const VACHAN_IRV = 'https://vachan.sgp1.cdn.digitaloceanspaces.com/audio_bibles/pan/irv';
+// Talking Bibles uses separate book numbering for the Old and New Testaments.
+const punjabiBooks = ('01_genesis 02_exodus 03_leviticus 04_numbers 05_deuteronomy 06_joshua 07_judges 08_ruth 09_1-samuel 10_2-samuel 11_1-kings 12_2-kings 13_1-chronicles 14_2-chronicles 15_ezra 16_nehemiah 17_esther 18_job 19_psalms 20_proverbs 21_ecclesiastes 22_song-of-solomon 23_isaiah 24_jeremiah 25_lamentations 26_ezekiel 27_daniel 28_hosea 29_joel 30_amos 31_obadiah 32_jonah 33_micah 34_nahum 35_habakkuk 36_zephaniah 37_haggai 38_zechariah 39_malachi 01_matthew 02_mark 03_luke 04_john 05_acts 06_romans 07_1-corinthians 08_2-corinthians 09_galatians 10_ephesians 11_philippians 12_colossians 13_1-thessalonians 14_2-thessalonians 15_1-timothy 16_2-timothy 17_titus 18_philemon 19_hebrews 20_james 21_1-peter 22_2-peter 23_1-john 24_2-john 25_3-john 26_jude 27_revelation').split(' ');
 const BSB = 'https://audiotreasure.com/content/BSB';
 const DAN = 'https://www.audiotreasure.com/content/KJV_AT';
 const DORA = 'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora';
@@ -14,6 +18,13 @@ const DORA = 'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora';
 const danNames = ('01_Genesis 02_Exodus 03_Leviticus 04_Numbers 05_Deuteronomy 06_Joshua 07_Judges 08_Ruth 09_1Samuel 10_2Samuel 11_1Kings 12_2Kings 13_1Chronicles 14_2Chronicles 15_Ezra 16_Nehemiah 17_Esther 18Job 19_Psalms 20_Proverbs 21_Ecclesiastes 22_Song_of_Solomon 23_Isaiah 24_Jeremiah 25_Lamentations 26_Ezekiel 27_Daniel 28_Hosea 29_Joel 30_Amos 31_Obadiah 32_Jonah 33_Micah 34_Nahum 35_Habakkuk 36_Zephaniah 37_Haggai 38_Zechariah 39_Malachi 40_Matthew 41_Mark 42_Luke 43_John 44_Acts 45_Romans 46_1Corinthians 47_2Corinthians 48_Galatians 49_Ephesians 50_Philippians 51_Colossians 52_1Thessalonians 53_2Thessalonians 54_1Timothy 55_2Timothy 56_Titus 57_Philemon 58_Hebrews 59_James 60_1Peter 61_2Peter 62_1John 63_2John 64_3John 65_Jude 66_Revelation').split(' ');
 const montoyaNames = ('Génesis|Éxodo|Levítico|Números|Deuteronomio|Josué|Jueces|Rut|1 Samuel|2 Samuel|1 Reyes|2 Reyes|1 Crónicas|2 Crónicas|Esdras|Nehemías|Ester|Job|Salmos|Proverbios|Eclesiastés|Cantares|Isaías|Jeremías|Lamentaciones|Ezequiel|Daniel|Oseas|Joel|Amós|Abdías|Jonás|Miqueas|Nahum|Habacuc|Sofonías|Hageo|Zacarías|Malaquías|Mateo|Marcos|Lucas|Juan|Hechos|Romanos|1 Corintios|2 Corintios|Gálatas|Efesios|Filipenses|Colosenses|1 Tesalonicenses|2 Tesalonicenses|1 Timoteo|2 Timoteo|Tito|Filemón|Hebreos|Santiago|1 Pedro|2 Pedro|1 Juan|2 Juan|3 Juan|Judas|Apocalipsis').split('|');
 const pad = (n, width) => String(n).padStart(width, '0');
+
+// Talking Bibles explicitly restricts its audio endpoint to same-origin.
+// Link to the chapter on the source site; never proxy or bypass the restriction.
+export const externalAudioPage = (versionId, {book,chapter}) =>
+  versionId === 'helloao-pan_irv' && punjabiBooks[book] && Number.isInteger(chapter) &&
+  chapter > 0 && chapter <= (bibleBooks[book]?.chapters || 0)
+    ? `${DAVAR_PAGE}/${punjabiBooks[book]}?chapter=${chapter}` : null;
 
 export const publicAudioSource = (language, versionId) => {
   // The source explicitly licenses both the recording and the corresponding
@@ -64,6 +75,13 @@ export const publicAudioSource = (language, versionId) => {
     credit: 'Chinese Union Version (Mandarin narration), AO Lab Free Use Bible API. Original recording streamed from AO Lab; no local copy.',
     page: 'https://bible.helloao.org/docs/', terms: 'https://bible.helloao.org/docs/terms/', directOnly: true,
     url: (book, chapter) => `${AO_AUDIO}/cmn_cuv/${bookCodes[book]}/${chapter}/audio/mandarin.mp3`,
+  };
+  if (versionId === 'helloao-pan_irv') return {
+    id: 'punjabi-irv-davar', title: 'Punjabi IRV — Davar Partners International', extension: 'mp3',
+    credit: 'Punjabi Indian Revised Audio Version, ℗ 2021 Davar Partners International, CC BY-SA 4.0. Indian Revised Version (Eastern Punjabi), © 2017, 2019 Bridge Connectivity Solutions Pvt. Ltd. Audio streamed from the official Vachan/BCS media catalog, resource 6; no local copy.',
+    page: 'https://vachanonline.com/api/audio-bible?resource_id=6',
+    terms: 'https://creativecommons.org/licenses/by-sa/4.0/', directOnly: true,
+    url: (book, chapter) => `${VACHAN_IRV}/${bookCodes[book].toLowerCase()}/${chapter}.mp3`,
   };
   return null;
 };
