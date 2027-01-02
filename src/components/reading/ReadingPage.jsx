@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { trackUsage } from '../../utils/analytics';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { getAgendaStrings } from '../../i18n/agendaStrings';
+import { getBibleDateStrings } from '../../i18n/agendaStrings';
 import { getReadingStrings } from '../../i18n/readingStrings';
 import { useNow } from '../../hooks/useCalendarEvents';
 import { initializePlanProgress } from '../../utils/planMigration';
@@ -50,7 +50,7 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
   const STORAGE_KEY = planStorageKey(plan.id, 'read');
   const CHAPTERS_KEY = planStorageKey(plan.id, 'chapters');
   const { language, switchLanguage } = useLanguage();
-  const s = getAgendaStrings(language);
+  const s = getBibleDateStrings(language);
   const r = getReadingStrings(language);
   const today = todayKey(window.location.search, useNow(30000));
   const [read, setRead] = useState(() => {
@@ -59,9 +59,6 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
   });
   const [done, setDone] = useState(() => load(CHAPTERS_KEY));
 
-  useEffect(() => {
-    document.documentElement.lang = language === 'pt' ? 'pt-BR' : language;
-  }, [language]);
 
   const save = (next) => {
     setRead(next.read);

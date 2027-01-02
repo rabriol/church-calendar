@@ -7,7 +7,7 @@ import { hasYouVersion, listVersions } from '../../utils/youversion';
 import Reader from './Reader';
 import { buildVersionOptions, preferredHelloAOVersion } from '../../utils/versionCatalog';
 
-const VOICES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', ro: 'ro-RO' };
+const VOICES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', ro: 'ro-RO', zh: 'zh-CN', pa: 'pa-IN' };
 
 const VersionedReader = ({ language, day, r, ...props }) => {
   const [audioOpen, setAudioOpen] = useState(props.startMode === 'listen');
@@ -20,7 +20,7 @@ const VersionedReader = ({ language, day, r, ...props }) => {
   const local = localVersion(language);
   const fallback = local || preferredHelloAOVersion(language);
   const discover = async () => {
-    if (!hasYouVersion || loaded.current || discovering.current) return;
+    if (['zh','pa'].includes(language) || !hasYouVersion || loaded.current || discovering.current) return;
     discovering.current = true;
     try {
       const list = await listVersions(language);

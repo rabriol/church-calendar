@@ -28,7 +28,7 @@ test('localhost and GitHub Pages preserve the original hash navigation',()=>{
 });
 
 test('saved language is restored from bare URLs; explicit cross-host language takes precedence',()=>{
-  for(const lang of ['pt','en','es','ro']) {
+  for(const lang of ['pt','en','es','ro','zh','pa']) {
     assert.equal(initialSiteLanguage('',lang),lang);
     assert.equal(initialSiteLanguage('?lang=invalid',lang),lang);
     assert.equal(initialSiteLanguage(`?lang=${lang}`,'es'),lang);
@@ -38,4 +38,9 @@ test('saved language is restored from bare URLs; explicit cross-host language ta
   assert.equal(initialSiteLanguage(''),'en');
   assert.equal(languageSelectionUrl(loc('https://bible.sdarmorangevale.com/?lang=en&hoje=2027-01-01#leitura/plano/thematic'),'pt'),'https://bible.sdarmorangevale.com/?lang=pt&hoje=2027-01-01#leitura/plano/thematic');
   assert.equal(languageSelectionUrl(loc('https://bible.sdarmorangevale.com/#leitura'),'es'),null);
+});
+
+test('new Bible languages do not change the four-language Calendar site',()=>{
+  assert.equal(tabHref('agenda',loc('https://bible.sdarmorangevale.com/'),'pa'),'https://calendar.sdarmorangevale.com/#agenda');
+  assert.equal(tabHref('leitura',loc('https://calendar.sdarmorangevale.com/'),'ro'),'https://bible.sdarmorangevale.com/?lang=ro#leitura');
 });

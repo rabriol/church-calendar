@@ -261,3 +261,14 @@ export const LANGUAGES = [
   { id: 'es', label: 'ES', name: 'Español' },
   { id: 'ro', label: 'RO', name: 'Română' },
 ];
+
+// Bible-only additions; the calendar site's four supported locales are unchanged.
+export const BIBLE_LANGUAGES = [...LANGUAGES,
+  { id: 'zh', label: '中文', name: '中文（普通话）' },
+  { id: 'pa', label: 'ਪੰਜਾਬੀ', name: 'ਪੰਜਾਬੀ' },
+];
+const bibleDateStrings = {
+  zh: { ...strings.en, dateLocale: 'zh-CN', weekdays: ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'], weekdaysShort: ['日','一','二','三','四','五','六'], months: Array.from({length:12},(_,i)=>`${i+1}月`), monthsShort: Array.from({length:12},(_,i)=>`${i+1}月`), today:'今天', minutes:'分钟' },
+  pa: { ...strings.en, dateLocale: 'pa-IN', weekdays: ['ਐਤਵਾਰ','ਸੋਮਵਾਰ','ਮੰਗਲਵਾਰ','ਬੁੱਧਵਾਰ','ਵੀਰਵਾਰ','ਸ਼ੁੱਕਰਵਾਰ','ਸ਼ਨੀਵਾਰ'], weekdaysShort: ['ਐਤ','ਸੋਮ','ਮੰਗਲ','ਬੁੱਧ','ਵੀਰ','ਸ਼ੁੱਕਰ','ਸ਼ਨੀ'], months: ['ਜਨਵਰੀ','ਫ਼ਰਵਰੀ','ਮਾਰਚ','ਅਪ੍ਰੈਲ','ਮਈ','ਜੂਨ','ਜੁਲਾਈ','ਅਗਸਤ','ਸਤੰਬਰ','ਅਕਤੂਬਰ','ਨਵੰਬਰ','ਦਸੰਬਰ'], monthsShort:['ਜਨ','ਫ਼ਰ','ਮਾਰ','ਅਪ੍ਰੈ','ਮਈ','ਜੂਨ','ਜੁਲਾ','ਅਗ','ਸਤੰ','ਅਕਤੂ','ਨਵੰ','ਦਸੰ'], today:'ਅੱਜ', minutes:'ਮਿੰਟ' },
+};
+export const getBibleDateStrings = language => bibleDateStrings[language] || getAgendaStrings(language);

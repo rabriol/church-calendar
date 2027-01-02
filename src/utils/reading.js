@@ -44,7 +44,7 @@ export const toggleDate = (read, date) => {
 
 export const formatPassage = (p, books, language) => {
   if (p.from === p.to && p.fromVerse && !p.toVerse) {
-    const end = {pt:'fim', en:'end', es:'fin', ro:'sfârșit'}[language] || 'end';
+    const end = {pt:'fim', en:'end', es:'fin', ro:'sfârșit', zh:'末尾', pa:'ਅੰਤ'}[language] || 'end';
     return `${books[p.book].names[language]} ${p.from}:${p.fromVerse}${p.fromPart || ''}–${end}`;
   }
   if (p.from === p.to && !p.fromVerse && p.toVerse) {

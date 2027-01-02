@@ -26,7 +26,7 @@ function App() {
   if (redirect) return null;
 
   return (
-    <LanguageProvider>
+    <LanguageProvider reading={reading}>
       <AnalyticsPage />
       {/* The agenda stays mounted, keeping its month and loaded events */}
       {hostSite !== 'leitura' && <div hidden={reading}>

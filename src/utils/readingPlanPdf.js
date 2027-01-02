@@ -9,6 +9,8 @@ const strings = {
   en: { title: 'Bible in a year', day: 'Day', reading: 'Reading', days: '365 days', page: 'Page', locale: 'en-US' },
   es: { title: 'Biblia en un año', day: 'Día', reading: 'Lectura', days: '365 días', page: 'Página', locale: 'es' },
   ro: { title: 'Biblia într-un an', day: 'Ziua', reading: 'Lectură', days: '365 de zile', page: 'Pagina', locale: 'ro' },
+  zh: { title:'一年读完圣经', day:'日期', reading:'读经', days:'365 天', page:'页', locale:'zh-CN' },
+  pa: { title:'ਇੱਕ ਸਾਲ ਵਿੱਚ ਬਾਈਬਲ', day:'ਦਿਨ', reading:'ਪਾਠ', days:'365 ਦਿਨ', page:'ਸਫ਼ਾ', locale:'pa-IN' },
 };
 
 // Six printable sheets, two consecutive months per sheet. No personal progress is exported.

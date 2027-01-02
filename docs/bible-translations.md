@@ -155,11 +155,16 @@ jumps. Do not use this recording for the older Bíblia Livre edition.
 
 ## HelloAO Free Use Bible API — five editions (2027-01-01 PT)
 
-The existing native version selector offers five new editions regardless of the
-site interface language. The Romanian UI defaults to the Latin-script Cornilescu
-when no edition preference exists; PT/EN/ES defaults, online choices, old IDs,
-reading schedules, and saved positions are unchanged. Mandarin and Punjabi are
-scripture choices, not new Agenda or site interface locales.
+The Bible interface supports Portuguese, English, Spanish, Romanian, Mandarin
+Chinese (simplified script, `zh`) and Punjabi (Gurmukhi script, `pa`). The
+version selector shows only editions in the active language. Romanian defaults
+to Latin-script Cornilescu, Mandarin to CUV, Punjabi to IRV; Mandarin and Punjabi
+show the two verified HelloAO editions each, with no unrelated YouVersion
+versions. Invalid previously saved cross-language selections fall back to the
+matching default. PT/EN/ES defaults and scoped provider choices, old IDs,
+reading schedules and saved positions remain unchanged. Passage titles, controls,
+dashboard, calendar labels, privacy footer and annual plan PDFs are localized.
+The Calendar site retains its four original interface languages (PT/EN/ES/RO).
 
 | Edition / API ID | Original source / terms | Books / chapters / verses / editorial headings observed |
 |---|---|---:|
@@ -188,7 +193,7 @@ version is retained, with retry and a source link; no misleading silent language
 substitution.
 
 The Cornilescu and CUV editions now use recorded chapter audio from the AO
-Lab CDN as described above, regardless of interface language. Their 1,189
+Lab CDN as described above, for their selected Bible interface language. Their 1,189
 links each were compared against the API's complete chapter manifests. CUV
 provides timing metadata for many chapters, but this integration does not use
 it; no verse highlighting is implied for any of these chapter recordings.

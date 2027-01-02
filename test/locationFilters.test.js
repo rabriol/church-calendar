@@ -44,3 +44,10 @@ test('all three explicit locations are preserved when a URL is shared or reopene
   assert.deepEqual(readLocations(url.search), selection);
   assert.deepEqual(toggleLocation(readLocations(url.search),'lakeside'), ['orangevale','ncc']);
 });
+
+test('Lakeside and Plymouth Spanish are independent filters, including shared URLs',()=>{
+  assert.deepEqual(readLocations('?locations=plymouth-spanish,lakeside'),['lakeside','plymouth-spanish']);
+  assert.deepEqual(toggleLocation(['lakeside'],'plymouth-spanish'),['lakeside','plymouth-spanish']);
+  assert.equal(matchesLocation(['plymouth-spanish'],'lakeside'),false);
+  assert.equal(matchesLocation(['plymouth-spanish'],'plymouth-spanish'),true);
+});

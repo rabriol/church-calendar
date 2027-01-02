@@ -14,7 +14,7 @@
 - [ ] Narration credit is in a separate bottom-of-page footer, readable and complete, separated from player controls and transcript, with no fixed overlay.
 - [ ] Timed narration highlights and follows the actual spoken verse in the single reading paper; chapter-only audio never fabricates synchronization, no duplicate transcript.
 - [ ] Text settings and verse actions use NCC styling, preserve all actions and settings, and close with their explicit controls; Escape closes settings without turning the page.
-- [ ] All four languages work, text wraps, narrow mobile has no horizontal page overflow.
+- [ ] All four Agenda and six Bible languages work, text wraps, narrow mobile has no horizontal page overflow.
 - [ ] Pending days section remains visible when empty or before the plan begins; the count and queue include only past incomplete days, and selecting the count scrolls to the queue.
 - [ ] Test before plan start, current day, overdue, partially read, completed, future, all complete.
 - [ ] Check resume across months, chapter and day toggles, persisted progress, direct reader and audio links, back navigation and date selection.
@@ -26,7 +26,7 @@
 - [ ] Production: confirm both HTTPS hostnames and Cloudflare Tunnel routes; direct root loads correct section, cross-host links and legacy hashes work, and reading progress stays in the Bible origin.
 - [ ] Preferences: select each language and a plan, refresh and reopen the bare Reading URL, check cross-domain navigation (including Portuguese after another language), old progress and storage-blocked fallback. Unit coverage exists; live browser check required on deployment.
 - [ ] Shared blue institutional footer: verify footer sits below content, never overlays, and remains at the bottom on short pages; test logo, four localized link sets, active tab, official church website destination, 390px reflow, and plan/narration attribution separately above it. Desktop/mobile browser comparison pending until deployed.
-- [ ] Agenda location chips: select two and then all three locations, verify each selected and only their events shown; copy/open and refresh the URL, verify Back/Forward and clearing all; retain event share links and language query. UI regression check pending until deployment.
+- [ ] Agenda location chips: select two and then all four locations, verify each selected and only their events shown; copy/open and refresh the URL, verify Back/Forward and clearing all; retain event share links and language query. UI regression check pending until deployment.
 - [ ] Wider reader: confirm at 390px phone, 768px tablet, 1440px desktop the paper uses more horizontal space, respects 1/2 columns, no horizontal page overflow, and reflows the saved chapter/verse and page count when resized; retain the 840px dock maximum and dashboard width. Automated browser coverage added.
 - [ ] Taller reader: on phone/tablet the paper reaches the bottom of the stable large viewport, pagination buttons remain at least 44px high and text occupies more vertical space; verify actual viewport resize, saved chapter, and reachable controls. Browser viewport test added; physical-device validation pending.
 - [ ] Reader scroll stability: emulate browser chrome height changes and vertical touch scrolling on phone/tablet; assert unchanged paper/flow dimensions, text size, page count, page transform and saved position. Check intentional horizontal swipes, canceled and multi-touch gestures, rotation/width reflow, and text settings. Physical browser toolbar behavior remains to be checked on devices.

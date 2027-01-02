@@ -50,13 +50,14 @@ test('keeps saved selections without duplicates and links to the correct online 
   assert.equal(externalChapterUrl(0, 1, 'pt', 1608), 'https://www.bible.com/bible/1608/GEN.1');
 });
 
- test('all five HelloAO editions are available independently of UI language', () => {
-  const editions = ['helloao-ron_wp', 'helloao-cmn_cu1', 'helloao-cmn_cbs', 'helloao-pan_irv', 'helloao-pan_bib'];
-  assert.deepEqual(helloAOVersions().map(v => v.id), editions);
-  for (const lang of ['pt','en','es','ro']) {
-    const options = buildVersionOptions(lang, [], [0, 18, 65]);
-    for (const id of editions) assert.equal(options.filter(v => v.id === id).length, 1);
+test('HelloAO editions are limited to their own language, including stale saved selections', () => {
+  const grouped = {pt:[],en:[],es:[],ro:['helloao-ron_wp'],zh:['helloao-cmn_cu1','helloao-cmn_cbs'],pa:['helloao-pan_irv','helloao-pan_bib']};
+  for(const [language,ids] of Object.entries(grouped)) {
+    const options = buildVersionOptions(language, [], [0,18,65], {id:'helloao-pan_bib'});
+    assert.deepEqual(options.filter(v => v.id.startsWith('helloao-')).map(v=>v.id),ids);
+    if(ids.length) assert.equal(options[0].id,ids[0]);
+    if(['zh','pa'].includes(language)) assert.deepEqual(buildVersionOptions(language,[{id:1,title:'English'}],[0],{id:1}).map(v=>v.id),ids);
   }
-  assert.equal(buildVersionOptions('ro', [], [0])[0].id,'helloao-ron_wp');
-  assert.equal(externalChapterUrl(65, 22, 'en', 'helloao-pan_irv'), 'https://ebible.org/pan/copyright.htm');
+  assert.equal(helloAOVersions().length,5);
+  assert.equal(externalChapterUrl(65,22,'pa','helloao-pan_irv'),'https://ebible.org/pan/copyright.htm');
 });

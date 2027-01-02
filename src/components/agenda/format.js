@@ -2,6 +2,7 @@ import { getMultiDayEnd, parseDateKey } from '../../utils/agenda';
 
 export const dayLabel = (dateKey, s) => {
   const d = parseDateKey(dateKey);
+  if (s.dateLocale) return new Intl.DateTimeFormat(s.dateLocale, {weekday:'long',month:'short',day:'numeric'}).format(d);
   return `${s.weekdays[d.getDay()]}, ${d.getDate()} ${s.monthsShort[d.getMonth()]}`;
 };
 
