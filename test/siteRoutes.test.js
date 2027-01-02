@@ -28,7 +28,7 @@ test('localhost and GitHub Pages preserve the original hash navigation',()=>{
 });
 
 test('saved language is restored from bare URLs; explicit cross-host language takes precedence',()=>{
-  for(const lang of ['pt','en','es','ro','zh','pa']) {
+  for(const lang of ['pt','en','es','ro']) {
     assert.equal(initialSiteLanguage('',lang),lang);
     assert.equal(initialSiteLanguage('?lang=invalid',lang),lang);
     assert.equal(initialSiteLanguage(`?lang=${lang}`,'es'),lang);
@@ -40,7 +40,9 @@ test('saved language is restored from bare URLs; explicit cross-host language ta
   assert.equal(languageSelectionUrl(loc('https://bible.sdarmorangevale.com/#leitura'),'es'),null);
 });
 
-test('new Bible languages do not change the four-language Calendar site',()=>{
+test('scripture-only languages are not allowed as interface locales',()=>{
   assert.equal(tabHref('agenda',loc('https://bible.sdarmorangevale.com/'),'pa'),'https://calendar.sdarmorangevale.com/#agenda');
+  assert.equal(initialSiteLanguage('?lang=zh','pt'),'pt');
+  assert.equal(initialSiteLanguage('?lang=pa','pa'),'en');
   assert.equal(tabHref('leitura',loc('https://calendar.sdarmorangevale.com/'),'ro'),'https://bible.sdarmorangevale.com/?lang=ro#leitura');
 });

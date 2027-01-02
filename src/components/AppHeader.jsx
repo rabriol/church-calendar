@@ -1,4 +1,4 @@
-import { LANGUAGES, BIBLE_LANGUAGES, getAgendaStrings } from '../i18n/agendaStrings';
+import { LANGUAGES, getAgendaStrings } from '../i18n/agendaStrings';
 import { getReadingStrings } from '../i18n/readingStrings';
 import { tabHref } from '../utils/siteRoutes';
 
@@ -22,8 +22,8 @@ const AppHeader = ({ language, onLanguage, tab, children }) => {
           <div data-testid="header-heading" className="flex flex-col flex-1 min-w-0">
             {children}
           </div>
-          <div className={`flex shrink-0 gap-0.5 ${tab === 'leitura' ? 'max-[430px]:grid max-[430px]:grid-cols-3' : ''}`} role="group" aria-label="Idioma / Language">
-            {(tab === 'leitura' ? BIBLE_LANGUAGES : LANGUAGES).map((lang) => (
+          <div className="flex shrink-0 gap-0.5" role="group" aria-label="Idioma / Language">
+            {LANGUAGES.map((lang) => (
               <button
                 key={lang.id}
                 type="button"
@@ -31,7 +31,7 @@ const AppHeader = ({ language, onLanguage, tab, children }) => {
                 aria-label={lang.name}
                 aria-pressed={language === lang.id}
                 onClick={() => onLanguage(lang.id)}
-                className={`h-11 ${tab === 'leitura' ? 'min-w-11' : 'min-w-[34px] sm:min-w-[44px]'} px-1 sm:px-2 rounded-lg text-[13px] font-bold transition-colors ${
+                className={`h-11 min-w-[34px] sm:min-w-[44px] px-1 sm:px-2 rounded-lg text-[13px] font-bold transition-colors ${
                   language === lang.id ? 'bg-accent text-white' : 'text-muted hover:bg-soft'
                 }`}
               >

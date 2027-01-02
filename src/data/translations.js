@@ -36,7 +36,7 @@ export const localText = (language, id) => localTexts(language).find(v => v.id =
 
 // Published chapter API: each translation retains its own text rights. No bulk
 // redistribution or copy of these translations in the repository. New scripture
-// languages are scoped to the selected Bible interface language.
+// languages are grouped in the version selector, independently of the site interface.
 const aoSource = 'https://bible.helloao.org/api';
 const ccBySa = 'https://creativecommons.org/licenses/by-sa/4.0/';
 export const helloAOTexts = [

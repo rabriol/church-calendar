@@ -2,7 +2,7 @@
 
 Before changing any user interface, read `docs/design-system/DESIGN_SYSTEM.md`, `COMPONENTS.md`, `PATTERNS.md`, and `CHECKLIST.md` in that directory. The current Agenda is the canonical visual reference; historical design specs under `docs/superpowers/` are not authoritative. The approved Reading layout is an adaptation of that same visual language.
 
-- Keep Agenda and Leitura separate tabs, with existing `#agenda` and `#leitura` navigation, shared `AppHeader`, PT/EN/ES/RO support in both, plus Mandarin (zh) and Punjabi (pa) in Bible only.
+- Keep Agenda and Leitura separate tabs, with existing `#agenda` and `#leitura` navigation, shared `AppHeader`, PT/EN/ES/RO interface languages in both. Bible versions are grouped by scripture language (including Mandarin and Punjabi), independent of interface language; selecting an interface language restores its default Bible.
 - Do not change Agenda's appearance or behavior without explicit approval. Refactoring shared primitives requires visual/behavioral parity, review and tests.
 - Use semantic Tailwind tokens, existing typefaces, spacing, icon and card patterns. Do not introduce additional colors, typography or visual patterns without approval.
 - Reuse components from `src/components/ui/`, the shared header, existing Agenda primitives and icon set where suitable. Keep domain logic separate.

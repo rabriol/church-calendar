@@ -59,6 +59,7 @@ const BibleCredit = ({text, copyright, r}) => text && <>
 // Text and audio of one day. Remounted when the day or the language changes.
 const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, onAudioOpen, onToggle, onToggleChapter, s, r, language, text, versions, onVersion, onDiscoverVersions, onUnavailable, fallbackFrom }) => {
   const d = getDashboardStrings(language);
+  const scriptureLanguage = text?.language || language;
   const [chapters, setChapters] = useState(null);
   const [copyright, setCopyright] = useState('');
   const [failed, setFailed] = useState(false);
@@ -114,16 +115,16 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   const spoken = useMemo(
     () =>
       (chapters || []).flatMap((c) => [
-        { id: `${c.book}-${c.chapter}`, text: `${c.bookName || bibleBooks[c.book].names[language]} ${c.chapter}.` },
+        { id: `${c.book}-${c.chapter}`, text: `${c.bookName || bibleBooks[c.book].names[scriptureLanguage]} ${c.chapter}.` },
         ...c.verses.map(([n, verse]) => ({ id: `${c.book}-${c.chapter}-${n}`, text: verse })),
       ]),
-    [chapters, language]
+    [chapters, scriptureLanguage]
   );
   const device = useSpeech(spoken.map((x) => x.text), text?.voice);
   // Recorded narration where YouVersion has it; the device voice covers the rest and any failure
   const audioRequested = audioOpen || wasListening;
-  const publicAvailable = publicAudioAvailable(language, text?.id, chaptersOf(day));
-  const narration = useNarration(language, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters), requireTimed);
+  const publicAvailable = publicAudioAvailable(scriptureLanguage, text?.id, chaptersOf(day));
+  const narration = useNarration(scriptureLanguage, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters), requireTimed);
   const recorded = narration.status === 'ready' && Boolean(chapters);
   const speech = recorded ? narration : device;
   const current = speech.index === null ? null : spoken[speech.index]?.id;
@@ -334,7 +335,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
         {chapterUnits(day).map(c => <option key={`${c.book}-${c.chapter}`} value={`${c.book}-${c.chapter}`}>{bibleBooks[c.book].names[language]} {c.chapter}</option>)}
       </select>
     </div>
-    <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} compact />
+    <VersionSelect value={text?.selectionValue ?? text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} compact />
   </div>;
 
   const audioAction = chapter => canListen || audioOpen ? <button
@@ -383,14 +384,14 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
       <div className="flex flex-col gap-2 lg:gap-3">
       {!activeScroll && <ReadingDayNavigation day={day} planId={planId} adjacent={adjacent} s={s} r={r} />}
 
-      {!chapters && versions.length > 0 && <VersionSelect value={text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />}
+      {!chapters && versions.length > 0 && <VersionSelect value={text?.selectionValue ?? text?.id} versions={versions} onChange={onVersion} onDiscover={onDiscoverVersions} label={r.version} />}
       {!chapters && <h2 className="font-display text-[24px] font-bold">{formatPassages(day.passages, bibleBooks, language)}</h2>}
 
       {(!text || failed) && (
         <ul className="flex flex-col gap-2">
           {chaptersOf(day).map((c, i) => (
             <li key={`${c.book}-${c.chapter}-${i}`}>
-              <a href={externalChapterUrl(c.book, c.chapter, language, text?.id)} target="_blank" rel="noopener noreferrer" className={`${control} justify-between`}>
+              <a href={externalChapterUrl(c.book, c.chapter, scriptureLanguage, text?.id)} target="_blank" rel="noopener noreferrer" className={`${control} justify-between`}>
                 {formatPassage({ ...c, from: c.chapter, to: c.chapter }, bibleBooks, language)} · {r.openExternal}
                 <ExternalLink size={16} />
               </a>
@@ -461,7 +462,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                       key={n}
                       id={`v-${id}`}
                       data-verse={id}
-                      lang={text.helloAO ? text.voice : undefined}
+                      lang={text.voice || undefined}
                       role="button"
                       tabIndex={0}
                       aria-pressed={shared === id}
@@ -483,7 +484,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
                   return (
                     <div key={n} data-verse-block={id} data-verse-length={verse.length + verseHeadings.reduce((sum, [, title]) => sum + title.length, 0)} className="break-inside-avoid">
                       {verseHeadings.map(([, title, style], i) => (
-                        <h4 key={i} lang={text.helloAO ? text.voice : undefined} data-testid="bible-section-heading" className={`font-display font-bold leading-tight text-[var(--text)] [break-after:avoid] ${style === 's2' || style === 'qa' ? 'text-[1em] pt-2 pb-1' : 'text-[1.15em] pt-3 pb-1'}`}>{title}</h4>
+                        <h4 key={i} lang={text.voice || undefined} data-testid="bible-section-heading" className={`font-display font-bold leading-tight text-[var(--text)] [break-after:avoid] ${style === 's2' || style === 'qa' ? 'text-[1em] pt-2 pb-1' : 'text-[1.15em] pt-3 pb-1'}`}>{title}</h4>
                       ))}
                       {n === firstVerse && dropCap}
                       {verseNode}

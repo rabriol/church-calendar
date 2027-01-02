@@ -2,7 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { trackUsage } from '../utils/analytics';
 import { translations } from '../i18n/translations';
 import { initialSiteLanguage, languageSelectionUrl } from '../utils/siteRoutes';
-import { isSiteLanguage, isAgendaLanguage, siteLocale, loadLanguageChoice, saveLanguageChoice } from '../utils/languageStorage';
+import { clearVersionChoice } from '../utils/versionStorage';
+import { isSiteLanguage, siteLocale, loadLanguageChoice, saveLanguageChoice } from '../utils/languageStorage';
 
 const LanguageContext = createContext();
 
@@ -15,16 +16,15 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider = ({ children, reading = false }) => {
-  const [choice, setLanguage] = useState(() => initialSiteLanguage(window.location.search, loadLanguageChoice()));
-
-  const language = reading || isAgendaLanguage(choice) ? choice : 'en';
+  const [language, setLanguage] = useState(() => initialSiteLanguage(window.location.search, loadLanguageChoice()));
+  const [versionRevision, setVersionRevision] = useState(0);
   useEffect(() => {
     document.documentElement.lang = siteLocale(language);
     // A cross-host URL carries an explicit choice; a bare URL's default is not a choice.
-    if (isSiteLanguage(new URLSearchParams(window.location.search).get('lang')) && (reading || isAgendaLanguage(choice))) {
-      saveLanguageChoice(choice);
+    if (isSiteLanguage(new URLSearchParams(window.location.search).get('lang'))) {
+      saveLanguageChoice(language);
     }
-  }, [language, reading, choice]);
+  }, [language]);
 
   const t = (key) => {
     const keys = key.split('.');
@@ -38,7 +38,8 @@ export const LanguageProvider = ({ children, reading = false }) => {
   };
 
   const switchLanguage = (lang) => {
-    if (!isSiteLanguage(lang) || (!reading && !isAgendaLanguage(lang))) return;
+    if (!isSiteLanguage(lang)) return;
+    if (reading) { clearVersionChoice(lang); setVersionRevision(v => v + 1); }
     if (lang !== language) trackUsage('language_changed', lang);
     saveLanguageChoice(lang);
     const updatedUrl = languageSelectionUrl(window.location, lang);
@@ -47,7 +48,7 @@ export const LanguageProvider = ({ children, reading = false }) => {
   };
 
   return (
-    <LanguageContext.Provider value={{ language, t, switchLanguage }}>
+    <LanguageContext.Provider value={{ language, t, switchLanguage, versionRevision }}>
       {children}
     </LanguageContext.Provider>
   );
