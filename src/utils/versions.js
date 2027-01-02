@@ -1,4 +1,4 @@
-import { orderedLocalVersions } from './versionCatalog';
+import { orderedLocalVersions, helloAOVersions, preferredHelloAOVersion } from './versionCatalog';
 import { PREFERRED } from './recorded';
 import { hasYouVersion } from './youversion';
 
@@ -17,13 +17,15 @@ const RECORDED = {
   ro: { abbreviation: 'NTR', title: 'Noua Traducere Românească' },
 };
 
-const defaultVersion = (language) => localVersion(language) || (hasYouVersion ? { id: PREFERRED[language], ...RECORDED[language] } : undefined);
+const defaultVersion = (language) => localVersion(language) || preferredHelloAOVersion(language) || (hasYouVersion ? { id: PREFERRED[language], ...RECORDED[language] } : undefined);
 
 export const loadVersion = (language) => {
   try {
     const stored = JSON.parse(window.localStorage.getItem(KEY))?.[language];
     const local = localVersions(language).find(v => v.id === stored?.id);
     if (local) return local;
+    const ao = helloAOVersions().find(v => v.id === stored?.id);
+    if (ao) return ao;
     if (stored && /^\d+$/.test(String(stored.id)) && hasYouVersion) return stored;
   } catch {
     // storage blocked: use the default

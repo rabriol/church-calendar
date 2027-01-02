@@ -994,3 +994,50 @@ test('thematic reading plays Genesis, Psalms and Hebrews in order, and chapter n
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:info.outputPath('thematic-hebrews.png'), animations:'disabled'});
 });
+
+// A deterministic provider fixture: text is synthetic, not a copied edition.
+test('loads all five HelloAO versions independently of interface language, with source headings and saved choices', async ({page}) => {
+  const editions = [
+    ['ron_wp','ro-RO','Text demonstrativ'],
+    ['cmn_cu1','zh-CN','简体中文示例'],
+    ['cmn_cbs','zh-CN','当代译本示例'],
+    ['pan_irv','pa-IN','ਪੰਜਾਬੀ ਨਮੂਨਾ'],
+    ['pan_bib','pa-IN','ਪੰਜਾਬੀ ਦੂਜਾ ਨਮੂਨਾ'],
+  ];
+  const retrieved=[];
+  await page.route('https://bible.helloao.org/api/**', async route => {
+    const [,id,book,number]=new URL(route.request().url()).pathname.match(/^\/api\/([^/]+)\/([^/]+)\/(\d+)\.simple\.json$/) || [];
+    const found=editions.find(v=>v[0]===id);
+    if (!found) return route.abort();
+    retrieved.push(id);
+    await route.fulfill({json:{translation:{id},book:{id:book, commonName:found[2]},chapter:{number:Number(number),content:[{type:'heading',text:`${found[2]} heading`},{type:'verse',number:1,text:`${found[2]} 1`},{type:'verse',number:3,text:`${found[2]} 3`}]}}});
+  });
+  await page.goto('?lang=en#leitura/plano/thematic/ler/2027-01-01/0-1');
+  const select=page.getByRole('combobox',{name:'Bible version'});
+  await expect(select).toHaveValue('local-kjv');
+  expect(retrieved).toHaveLength(0);
+  for (const [id, lang, phrase] of editions) {
+    await select.selectOption(`helloao-${id}`);
+    const verse=page.locator('[data-verse="0-1-1"]');
+    await expect(verse).toHaveAttribute('lang',lang);
+    await expect(verse).toContainText(phrase);
+    await expect(page.locator('[data-verse="0-1-2"]')).toHaveCount(0);
+    await expect(page.getByTestId('bible-section-heading').first()).toContainText(phrase);
+    await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('leitura2027.version')).en.id)).toBe(`helloao-${id}`);
+  }
+  await page.reload();
+  await expect(select).toHaveValue('helloao-pan_bib');
+  await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang','pa-IN');
+  await page.getByTestId('reader-audio-toggle').click();
+  await expect(page.getByTestId('audio-dock')).toBeVisible();
+  await expect(page.getByTestId('narration-credits')).toContainText("The voice is your device's");
+  await page.getByTestId('audio-dock').getByRole('button',{name:'Close audio'}).click();
+  await select.selectOption('local-kjv');
+  await expect(page.locator('[data-verse="0-1-1"]')).not.toHaveAttribute('lang','pa-IN');
+  // Romanian interface now defaults to the Latin-script Cornilescu without YouVersion.
+  await page.goto('?lang=ro#leitura/plano/thematic/ler/2027-01-01/0-1');
+  await expect(page.getByRole('combobox',{name:'Versiunea Bibliei'})).toHaveValue('helloao-ron_wp');
+  await expect(page.locator('[data-verse="0-1-1"]')).toHaveAttribute('lang','ro-RO');
+});

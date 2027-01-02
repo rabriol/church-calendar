@@ -1,11 +1,11 @@
 import { trackUsage } from '../../utils/analytics';
 import { useEffect, useRef, useState } from 'react';
-import { localText } from '../../data/translations';
+import { localText, helloAOText } from '../../data/translations';
 import { chaptersOf } from '../../utils/progress';
 import { loadVersion, localVersion, localVersions, saveVersion } from '../../utils/versions';
 import { hasYouVersion, listVersions } from '../../utils/youversion';
 import Reader from './Reader';
-import { buildVersionOptions } from '../../utils/versionCatalog';
+import { buildVersionOptions, preferredHelloAOVersion } from '../../utils/versionCatalog';
 
 const VOICES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', ro: 'ro-RO' };
 
@@ -18,6 +18,7 @@ const VersionedReader = ({ language, day, r, ...props }) => {
   const loaded = useRef(false);
   const mounted = useRef(true);
   const local = localVersion(language);
+  const fallback = local || preferredHelloAOVersion(language);
   const discover = async () => {
     if (!hasYouVersion || loaded.current || discovering.current) return;
     discovering.current = true;
@@ -33,7 +34,7 @@ const VersionedReader = ({ language, day, r, ...props }) => {
   useEffect(() => {
     mounted.current = true;
     // A local reader makes no YouVersion calls until online options are requested.
-    if (!local) discover();
+    if (!fallback) discover();
     return () => { mounted.current = false; };
     // Remounted by language/day.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,16 +51,16 @@ const VersionedReader = ({ language, day, r, ...props }) => {
     setVersion(next);
     saveVersion(language, next);
   };
-  const text = version && (localText(language, version.id) ||
+  const text = version && (localText(language, version.id) || helloAOText(version.id) ||
     { id: version.id, name: version.abbreviation, title: version.title, voice: VOICES[language] });
   return (
     <Reader key={version?.id} {...props} day={day} r={r} language={language}
       startMode={audioOpen ? 'listen' : 'read'} onAudioOpen={setAudioOpen}
       text={text} versions={options} onVersion={choose} onDiscoverVersions={discover}
       fallbackFrom={fallbackFrom}
-      onUnavailable={local && version && !localText(language, version.id) ? () => {
+      onUnavailable={fallback && version && /^\d+$/.test(String(version.id)) ? () => {
         setFallbackFrom(version.abbreviation || version.title);
-        setVersion(local);
+        setVersion(fallback);
       } : null} />
   );
 };
