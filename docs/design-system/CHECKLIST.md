@@ -14,7 +14,7 @@
 - [ ] Narration credit is in a separate bottom-of-page footer, readable and complete, separated from player controls and transcript, with no fixed overlay.
 - [ ] Timed narration highlights and follows the actual spoken verse in the single reading paper; chapter-only audio never fabricates synchronization, no duplicate transcript.
 - [ ] Text settings and verse actions use NCC styling, preserve all actions and settings, and close with their explicit controls; Escape closes settings without turning the page.
-- [ ] All four Agenda and six Bible languages work, text wraps, narrow mobile has no horizontal page overflow.
+- [ ] All four site interface languages work, text wraps, narrow mobile has no horizontal page overflow.
 - [ ] Pending days section remains visible when empty or before the plan begins; the count and queue include only past incomplete days, and selecting the count scrolls to the queue.
 - [ ] Test before plan start, current day, overdue, partially read, completed, future, all complete.
 - [ ] Check resume across months, chapter and day toggles, persisted progress, direct reader and audio links, back navigation and date selection.

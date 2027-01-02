@@ -1,8 +1,8 @@
-import { orderedLocalVersions, helloAOVersions, preferredHelloAOVersion } from './versionCatalog';
+import { orderedLocalVersions, preferredHelloAOVersion, resolveStoredVersion } from './versionCatalog';
 import { PREFERRED } from './recorded';
 import { hasYouVersion } from './youversion';
 
-const KEY = 'leitura2027.version';
+import { VERSION_KEY } from './versionStorage';
 
 // Local text is served by NCC and does not consume a third-party quota.
 export const localVersions = orderedLocalVersions;
@@ -17,16 +17,13 @@ const RECORDED = {
   ro: { abbreviation: 'NTR', title: 'Noua Traducere Românească' },
 };
 
-const defaultVersion = (language) => localVersion(language) || preferredHelloAOVersion(language) || (hasYouVersion ? { id: PREFERRED[language], ...RECORDED[language] } : undefined);
+export const defaultVersion = (language) => localVersion(language) || preferredHelloAOVersion(language) || (hasYouVersion && PREFERRED[language] ? { id: PREFERRED[language], language, ...RECORDED[language] } : undefined);
 
 export const loadVersion = (language) => {
   try {
-    const stored = JSON.parse(window.localStorage.getItem(KEY))?.[language];
-    const local = localVersions(language).find(v => v.id === stored?.id);
-    if (local) return local;
-    const ao = helloAOVersions(language).find(v => v.id === stored?.id);
-    if (ao) return ao;
-    if (stored && /^\d+$/.test(String(stored.id)) && hasYouVersion && !['zh','pa'].includes(language)) return stored;
+    const stored = JSON.parse(window.localStorage.getItem(VERSION_KEY))?.[language];
+    const version = resolveStoredVersion(language, stored, hasYouVersion);
+    if (version) return version;
   } catch {
     // storage blocked: use the default
   }
@@ -35,9 +32,9 @@ export const loadVersion = (language) => {
 
 export const saveVersion = (language, version) => {
   try {
-    const all = JSON.parse(window.localStorage.getItem(KEY)) || {};
+    const all = JSON.parse(window.localStorage.getItem(VERSION_KEY)) || {};
     all[language] = version;
-    window.localStorage.setItem(KEY, JSON.stringify(all));
+    window.localStorage.setItem(VERSION_KEY, JSON.stringify(all));
   } catch (error) {
     console.error('Could not save the chosen version:', error);
   }

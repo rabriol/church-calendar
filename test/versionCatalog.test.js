@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVersionOptions, orderedLocalVersions, preferredHelloAOVersion, helloAOVersions, formatVersionLabel } from '../src/utils/versionCatalog.js';
+import { buildVersionOptions, orderedLocalVersions, preferredHelloAOVersion, helloAOVersions, formatVersionLabel, buildGroupedVersionOptions, resolveStoredVersion, versionValue, versionIdentity } from '../src/utils/versionCatalog.js';
 import { preferredOnlineIds, externalChapterUrl } from '../src/data/translations.js';
 
 test('prioritizes the requested online editions only from the authorized catalog', () => {
@@ -60,4 +60,31 @@ test('HelloAO editions are limited to their own language, including stale saved 
   }
   assert.equal(helloAOVersions().length,5);
   assert.equal(externalChapterUrl(65,22,'pa','helloao-pan_irv'),'https://ebible.org/pan/copyright.htm');
+});
+
+
+test('groups every installed scripture edition, puts UI language first and disambiguates legacy local IDs',()=>{
+  const options=buildGroupedVersionOptions('pt',{},[0,18,65]);
+  const expected=['Português','English','Español','Română','Mandarin / 中文','Punjabi / ਪੰਜਾਬੀ'];
+  assert.deepEqual([...new Set(options.map(v=>v.group))],expected);
+  assert.equal(options[0].value,'local-nbv');
+  assert.equal(options.find(v=>v.language==='pt'&&v.id==='local').value,'local');
+  assert.equal(options.find(v=>v.language==='en'&&v.id==='local').value,'local-en');
+  assert.equal(options.find(v=>v.language==='es'&&v.id==='local').value,'local-es');
+  assert.equal(new Set(options.map(v=>v.value)).size,options.length);
+  assert.equal(options.filter(v=>v.language==='zh').length,2);
+  assert.equal(options.filter(v=>v.language==='pa').length,2);
+  const online=buildGroupedVersionOptions('en',{es:[{id:149,abbreviation:'RVR',books:['GEN']}],pt:[{id:129,abbreviation:'NVI',books:['GEN']}]},[0]);
+  assert.equal(online.find(v=>v.id===149).language,'es');
+  assert.equal(online.find(v=>v.id===129).language,'pt');
+});
+
+test('restores a different-language version without ambiguity and preserves old preferences',()=>{
+  const es=resolveStoredVersion('en',{id:'local',language:'es'});
+  assert.equal(es.language,'es'); assert.equal(versionIdentity(es),'es:local'); assert.equal(versionValue(es,'en'),'local-es');
+  assert.equal(resolveStoredVersion('pt',{id:'local'}).language,'pt');
+  assert.equal(resolveStoredVersion('pt',{id:'helloao-cmn_cu1'}).language,'zh');
+  assert.equal(resolveStoredVersion('en',{id:'local-nbv'}).language,'pt');
+  assert.equal(resolveStoredVersion('en',{id:149,language:'es'},true).language,'es');
+  assert.equal(resolveStoredVersion('en',{id:149,language:'es'},false),null);
 });

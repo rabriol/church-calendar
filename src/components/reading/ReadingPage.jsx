@@ -49,7 +49,7 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
   const readingPlan = plan.days;
   const STORAGE_KEY = planStorageKey(plan.id, 'read');
   const CHAPTERS_KEY = planStorageKey(plan.id, 'chapters');
-  const { language, switchLanguage } = useLanguage();
+  const { language, switchLanguage, versionRevision } = useLanguage();
   const s = getBibleDateStrings(language);
   const r = getReadingStrings(language);
   const today = todayKey(window.location.search, useNow(30000));
@@ -95,7 +95,7 @@ const PlanReadingPage = ({ plan, opened, onPlanChange }) => {
 
       {reading && (
         <VersionedReader
-          key={`${reading.date}-${opened.chapter}-${opened.mode}-${language}`}
+          key={`${reading.date}-${opened.chapter}-${opened.mode}-${language}-${versionRevision}`}
           day={reading}
           planId={plan.id}
           adjacent={adjacentReadingDays(readingPlan, reading.date)}

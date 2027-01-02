@@ -17,7 +17,7 @@ const order = (items, ids) => {
 
 export const orderedLocalVersions = language =>
   order(localTexts(language), localPriority[language] || [])
-    .map(({ id, abbreviation, name, displayName }) => ({ id, abbreviation, title: displayName || name }));
+    .map(({ id, abbreviation, name, displayName }) => ({ id, abbreviation, title: displayName || name, language }));
 
 export const helloAOVersions = language => helloAOTexts.filter(text => !language || text.language === language).map(({ id, abbreviation, displayName, language }) => ({ id, abbreviation, title: displayName, language }));
 export const preferredHelloAOVersion = language => helloAOVersions(language)[0];
@@ -65,4 +65,50 @@ export function buildVersionOptions(language, online, books, selected) {
       seen.add(String(v.id));
       return true;
     });
+}
+
+// Scripture catalog groups are independent of the four interface languages.
+export const BIBLE_LANGUAGES = [
+  { id: 'pt', label: 'Português' }, { id: 'en', label: 'English' },
+  { id: 'es', label: 'Español' }, { id: 'ro', label: 'Română' },
+  { id: 'zh', label: 'Mandarin / 中文' }, { id: 'pa', label: 'Punjabi / ਪੰਜਾਬੀ' },
+];
+export const PROVIDER_LANGUAGES = ['pt', 'en', 'es', 'ro'];
+
+// Three old local editions share the ID "local". Preserve the legacy value
+// for the interface language and disambiguate the other two in the select.
+export const versionValue = (version, interfaceLanguage) => version?.id === 'local' && version.language !== interfaceLanguage
+  ? `local-${version.language}` : String(version?.id ?? '');
+export const versionIdentity = version => `${version?.language || ''}:${version?.id || ''}`;
+
+export function buildGroupedVersionOptions(interfaceLanguage, onlineByLanguage, books, selected) {
+  const order = [interfaceLanguage, ...BIBLE_LANGUAGES.map(l => l.id).filter(id => id !== interfaceLanguage)];
+  const seen = new Set();
+  return order.flatMap(language => {
+    const group = BIBLE_LANGUAGES.find(l => l.id === language)?.label;
+    return buildVersionOptions(language, onlineByLanguage[language] || [], books,
+      selected?.language === language ? selected : null).map(v => {
+      const version = { ...v, language, group };
+      return { ...version, value: versionValue(version, interfaceLanguage) };
+    });
+  }).filter(v => {
+    if (seen.has(v.value)) return false;
+    seen.add(v.value); return true;
+  });
+}
+
+// Existing records keyed by interface language may not carry the text language.
+// Recover unique local/HelloAO IDs globally; only legacy "local" uses its
+// former key. Online editions remain restricted to authorized service languages.
+export function resolveStoredVersion(interfaceLanguage, stored, onlineAllowed = false) {
+  if (!stored?.id) return null;
+  const local = stored.id === 'local'
+    ? orderedLocalVersions(stored.language || interfaceLanguage).find(v => v.id === 'local')
+    : BIBLE_LANGUAGES.flatMap(l => orderedLocalVersions(l.id)).find(v => v.id === stored.id);
+  if (local) return local;
+  const ao = helloAOVersions().find(v => v.id === stored.id);
+  if (ao) return ao;
+  const language = stored.language || interfaceLanguage;
+  return onlineAllowed && PROVIDER_LANGUAGES.includes(language) && /^\d+$/.test(String(stored.id))
+    ? { ...stored, language } : null;
 }

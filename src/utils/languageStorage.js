@@ -1,6 +1,7 @@
 export const LANGUAGE_KEY = 'ncc.language';
 export const isAgendaLanguage = value => ['pt', 'en', 'es', 'ro'].includes(value);
-export const isSiteLanguage = value => isAgendaLanguage(value) || ['zh', 'pa'].includes(value);
+// Only the four interface languages. Scripture languages are independent.
+export const isSiteLanguage = isAgendaLanguage;
 export const siteLocale = value => ({zh:'zh-CN',pa:'pa-IN'}[value] || value);
 
 export const loadLanguageChoice = () => {

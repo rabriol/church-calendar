@@ -2,31 +2,37 @@ import { trackUsage } from '../../utils/analytics';
 import { useEffect, useRef, useState } from 'react';
 import { localText, helloAOText } from '../../data/translations';
 import { chaptersOf } from '../../utils/progress';
-import { loadVersion, localVersion, localVersions, saveVersion } from '../../utils/versions';
+import { loadVersion, defaultVersion, saveVersion } from '../../utils/versions';
 import { hasYouVersion, listVersions } from '../../utils/youversion';
 import Reader from './Reader';
-import { buildVersionOptions, preferredHelloAOVersion } from '../../utils/versionCatalog';
+import { buildGroupedVersionOptions, versionIdentity, versionValue, PROVIDER_LANGUAGES } from '../../utils/versionCatalog';
 
 const VOICES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', ro: 'ro-RO', zh: 'zh-CN', pa: 'pa-IN' };
 
 const VersionedReader = ({ language, day, r, ...props }) => {
   const [audioOpen, setAudioOpen] = useState(props.startMode === 'listen');
   const [version, setVersion] = useState(() => loadVersion(language));
-  const [online, setOnline] = useState([]);
+  const [online, setOnline] = useState({});
   const [fallbackFrom, setFallbackFrom] = useState(null);
   const discovering = useRef(false);
-  const loaded = useRef(false);
+  const loaded = useRef(new Set());
   const mounted = useRef(true);
-  const local = localVersion(language);
-  const fallback = local || preferredHelloAOVersion(language);
+  const selectedLanguage = version?.language || language;
+  const fallback = defaultVersion(selectedLanguage);
   const discover = async () => {
-    if (['zh','pa'].includes(language) || !hasYouVersion || loaded.current || discovering.current) return;
+    if (!hasYouVersion || discovering.current) return;
+    const pending = PROVIDER_LANGUAGES.filter(lang => !loaded.current.has(lang));
+    if (!pending.length) return;
     discovering.current = true;
     try {
-      const list = await listVersions(language);
-      if (mounted.current) { setOnline(list); loaded.current = true; }
-    } catch (error) {
-      console.warn('Could not list online Bible versions:', error);
+      const results = await Promise.allSettled(pending.map(lang => listVersions(lang)));
+      const next = {};
+      results.forEach((result, i) => {
+        const lang = pending[i];
+        if (result.status === 'fulfilled') { next[lang] = result.value; loaded.current.add(lang); }
+        else console.warn(`Could not list ${lang} Bible versions:`, result.reason);
+      });
+      if (mounted.current) setOnline(previous => ({ ...previous, ...next }));
     } finally {
       discovering.current = false;
     }
@@ -41,20 +47,20 @@ const VersionedReader = ({ language, day, r, ...props }) => {
   }, []);
 
   const books = chaptersOf(day).map(c => c.book);
-  const localOptions = localVersions(language);
-  const options = buildVersionOptions(language, online, books, version);
-  const choose = id => {
-    const next = localOptions.find(v => v.id === id) || options.find(v => String(v.id) === String(id));
+  const options = buildGroupedVersionOptions(language, online, books, version);
+  const choose = value => {
+    const next = options.find(v => v.value === value);
     if (!next) return;
-    if (String(next.id) !== String(version?.id)) trackUsage('bible_version_changed', language);
+    if (versionIdentity(next) !== versionIdentity(version)) trackUsage('bible_version_changed', language);
     setFallbackFrom(null);
     setVersion(next);
     saveVersion(language, next);
   };
-  const text = version && (localText(language, version.id) || helloAOText(version.id) ||
-    { id: version.id, name: version.abbreviation, title: version.title, voice: VOICES[language] });
+  const edition = version && (localText(selectedLanguage, version.id) || helloAOText(version.id) ||
+    { id: version.id, name: version.abbreviation, title: version.title, voice: VOICES[selectedLanguage] });
+  const text = edition && { ...edition, language: selectedLanguage, selectionValue: versionValue(version, language) };
   return (
-    <Reader key={version?.id} {...props} day={day} r={r} language={language}
+    <Reader key={versionIdentity(version)} {...props} day={day} r={r} language={language}
       startMode={audioOpen ? 'listen' : 'read'} onAudioOpen={setAudioOpen}
       text={text} versions={options} onVersion={choose} onDiscoverVersions={discover}
       fallbackFrom={fallbackFrom}

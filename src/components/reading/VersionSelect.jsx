@@ -2,7 +2,9 @@ import { formatVersionLabel } from '../../utils/versionCatalog';
 
 // Native select: the phone's own list is the easiest to use
 const VersionSelect = ({ value, versions, onChange, onDiscover, label, compact = false }) => {
-  const selected = versions.find(v => String(v.id) === String(value));
+  const selected = versions.find(v => (v.value ?? String(v.id)) === String(value));
+  const groups = [...new Set(versions.map(v => v.group).filter(Boolean))];
+  const option = v => <option key={v.value ?? v.id} value={v.value ?? v.id}>{formatVersionLabel(v)}</option>;
   const compactLabel = selected?.abbreviation === 'Bíblia Livre' ? 'BLIVRE' : selected?.abbreviation || selected?.title || label;
   const select = (
   <select
@@ -14,11 +16,9 @@ const VersionSelect = ({ value, versions, onChange, onDiscover, label, compact =
     title={formatVersionLabel(selected)}
     className={compact ? "absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base" : "max-w-full sm:max-w-[280px] min-h-11 rounded-xl border border-[var(--edge)] bg-[var(--paper)] text-[var(--num)] text-[13px] font-bold px-2 truncate"}
   >
-    {versions.map((v) => (
-      <option key={v.id} value={v.id}>
-        {formatVersionLabel(v)}
-      </option>
-    ))}
+    {groups.length ? groups.map(group => <optgroup key={group} label={group}>
+      {versions.filter(v => v.group === group).map(option)}
+    </optgroup>) : versions.map(option)}
   </select>
 );
   if (!compact) return select;
