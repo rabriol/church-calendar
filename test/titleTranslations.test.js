@@ -33,3 +33,13 @@ test('every entry covers three languages; the fourth is the title as typed', () 
     assert.ok(languages.every((l) => ['pt', 'en', 'es', 'ro'].includes(l) && entry[l]), title);
   }
 });
+
+
+test('January newsletter events have fixed translations in all Calendar languages',()=>{
+  const titles=["Young People's Meeting",'VBS 2027: Case File: CREATION','Church Officers Training Day','Lakeside Church','Plymouth Spanish Church','Time announced in the NCC Weekly Newsletter (January 1, 2027). End time not announced.'];
+  for(const title of titles)for(const lang of ['pt','en','es','ro'])assert.ok(translateTitle(title,lang),`${title} / ${lang}`);
+  const schedule='10:00 AM – Leaders, Treasurers, Secretaries\n12:30 PM – Lunch (provided for all attendees)\n2:00 PM – Ordained Personnel & Deaconesses, Church Department Leaders\n4:00 PM – Sabbath School Workshop\nEnd time not announced.';
+  assert.equal(translateTitle(schedule,'en'),schedule);
+  for(const lang of ['pt','es','ro']) {const translated=translateTitle(schedule,lang); assert.ok(translated); assert.equal(translated.split('\n').length,5);}
+  assert.match(translateTitle("Young People's Meeting",'es'),/Jóvenes/);
+});

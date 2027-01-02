@@ -8,3 +8,5 @@ Before changing any user interface, read `docs/design-system/DESIGN_SYSTEM.md`, 
 - Reuse components from `src/components/ui/`, the shared header, existing Agenda primitives and icon set where suitable. Keep domain logic separate.
 - Preserve reading text/audio, localStorage compatibility, URL deep links, progress and accessibility. Do not reset existing data.
 - Run `npm test` and `npm run build`; follow the UI validation checklist. Record any unverified checks and update the design system only for approved decisions.
+
+- Whenever adding or updating events in the Events spreadsheet, provide fixed translations for changed titles and any new descriptions/location labels in all four Calendar languages (PT/EN/ES/RO) in `src/i18n/titleTranslations.js`. Preserve original wording and proper names; verify translations without relying on the online translation service.
