@@ -6,7 +6,7 @@ import { chaptersOf, isChapterDone } from '../../utils/progress';
 import { formatPassages, formatPassage } from '../../utils/reading';
 import { chapterKey, dayProgress, getDashboardSelection } from '../../utils/readingDashboard';
 import { dayLabel } from '../agenda/format';
-import { ChevronRight, ChevronDown, Clock, Play, Download } from '../agenda/Icons';
+import { ChevronRight, ChevronDown, Clock, Download } from '../agenda/Icons';
 import ProgressBar from '../ui/ProgressBar';
 import Calendar from './Calendar';
 import { downloadReadingPlanPdf } from '../../utils/readingPlanPdf';
@@ -44,10 +44,7 @@ function CurrentReading({ day, planId, progress, checked, s, r, d, language }) {
         <ProgressBar label={d.daily} percent={percent} track="bg-accent/15" />
         <p className="text-sm text-muted">{r.chapterCount(progress.finished,progress.chapters.length)}</p>
       </div>
-      <div className="flex flex-wrap gap-2 mt-1">
-        <a href={readerLink(day.date,null,false,planId)} className="min-h-11 flex-1 basis-32 rounded-xl bg-accent hover:bg-accent-dark text-white flex items-center justify-center gap-2 px-3 py-2 font-bold text-sm text-center">{progress.started ? r.continueReading : r.modeRead}<ChevronRight size={18} className="flex-none"/></a>
-        <a href={readerLink(day.date,null,true,planId)} className="min-h-11 rounded-xl border border-accent/50 hover:bg-accent-tint text-accent px-4 py-2 flex items-center justify-center gap-2 font-bold text-sm"><Play />{r.listen}</a>
-      </div>
+      <a href={readerLink(day.date,null,false,planId)} className="mt-1 min-h-11 w-full rounded-xl bg-accent hover:bg-accent-dark text-white flex items-center justify-center gap-2 px-3 py-2 font-bold text-sm text-center">{progress.started ? r.continueReading : r.modeRead}<ChevronRight size={18} className="flex-none"/></a>
     </div>
   </section>;
 }

@@ -47,7 +47,8 @@ test('keeps distinct tabs and exposes the approved resume and status layout', as
   await expect(highlight.getByRole('progressbar')).toHaveCount(0);
   await expect(highlight.getByRole('link')).toHaveCount(0);
   await expect(currentReading.getByRole('link',{name:'Continuar lendo',exact:true})).toBeVisible();
-  await expect(currentReading.getByRole('link',{name:'Ouvir',exact:true})).toBeVisible();
+  await expect(currentReading.getByRole('link',{name:'Ouvir',exact:true})).toHaveCount(0);
+  await expect(currentReading.getByRole('link')).toHaveCount(1);
   await expect(page.getByText('Você parou em Gênesis 21:12',{exact:true})).toBeVisible();
   await expect(page.getByRole('progressbar',{name:'Progresso anual'})).toBeVisible();
   const calendar = page.getByRole('region', {name:'Esta semana', exact:true});
@@ -82,8 +83,11 @@ test('opens a day detail and stores chapter changes', async ({page}) => {
   await checkbox.click();
   await expect(checkbox).toHaveAttribute('aria-pressed','true');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chapters')))).toContain('2027-01-07:0-21');
-  await page.getByRole('link',{name:'Ouvir',exact:true}).click();
-  await expect(page).toHaveURL(/#leitura\/ler\/2027-01-07\/ouvir$/);
+  await page.getByRole('region',{name:'Leitura do dia',exact:true}).getByRole('link',{name:'Continuar lendo',exact:true}).click();
+  await expect(page).toHaveURL(/#leitura\/ler\/2027-01-07$/);
+  await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+  await page.getByTestId('reader-audio-toggle').click();
+  await expect(page.getByTestId('audio-dock')).toBeVisible();
 });
 
 test('keeps the open-Bible reader and opens an unobtrusive dock', async ({page}, info) => {
@@ -333,8 +337,10 @@ test('chronological plan uses the historical itinerary in reader and audio with 
   await book.getByRole('combobox',{name:'Capítulo da leitura'}).selectOption('0-27');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('leitura2027.chronological-price.position'))['2027-01-17'].read)).toBe('0-27');
   await page.getByRole('link',{name:'Voltar',exact:true}).click();
-  await daily.getByRole('link',{name:'Ouvir',exact:true}).click();
-  await expect(page).toHaveURL(/#leitura\/plano\/chronological-price\/ler\/2027-01-17\/ouvir$/);
+  await daily.getByRole('link',{name:/^(Ler|Continuar lendo)$/}).click();
+  await expect(page).toHaveURL(/#leitura\/plano\/chronological-price\/ler\/2027-01-17$/);
+  await expect(page.getByTestId('audio-dock')).toHaveCount(0);
+  await page.getByTestId('reader-audio-toggle').click();
   await expect(page.getByTestId('audio-dock')).toContainText('Gênesis');
   await page.getByTestId('audio-dock').getByRole('button',{name:'Opções de áudio'}).click();
   await page.getByTestId('audio-day-completion').click();
