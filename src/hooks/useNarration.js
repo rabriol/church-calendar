@@ -9,7 +9,10 @@ import { loadPublicNarration, publicAudioAvailable } from '../utils/publicAudio'
 // "book-chapter" for a chapter's introduction, "book-chapter-verse" for each verse.
 export const useNarration = (language, versionId, day, ids, requested, requireTimed = false) => {
   const canUsePublic = !requireTimed && publicAudioAvailable(language, versionId, chaptersOf(day));
-  const enabled = requested && (canUsePublic || hasYouVersion);
+  // HelloAO text IDs are unrelated to YouVersion; never substitute a
+  // recording from another language/edition after an AO failure.
+  const canUseYouVersion = hasYouVersion && !String(versionId).startsWith('helloao-');
+  const enabled = requested && (canUsePublic || canUseYouVersion);
   const requestKey = `${language}:${versionId}:${day.date}:${requireTimed}`;
   const [result, setResult] = useState(null);
   const recording = result?.key === requestKey ? result.data : null;
@@ -56,7 +59,7 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
           console.warn('Public chapter audio unavailable:', error);
         }
       }
-      if (!hasYouVersion) throw new Error('No available recorded narration');
+      if (!canUseYouVersion) throw new Error('No available recorded narration');
       // Local IDs are not provider Bible IDs. Match known English editions.
       const providerId = versionId === 'local-bsb' ? 3034 :
         versionId === 'local-kjv' ? 1 :
@@ -79,7 +82,7 @@ export const useNarration = (language, versionId, day, ids, requested, requireTi
       playEpoch.current++;
       audio.current?.pause();
     };
-  }, [enabled, language, versionId, day, canUsePublic, requestKey]);
+  }, [enabled, language, versionId, day, canUsePublic, canUseYouVersion, requestKey]);
 
   // Leaving the reader silences it
   useEffect(

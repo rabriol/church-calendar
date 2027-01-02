@@ -1,9 +1,10 @@
 import { bookCodes } from '../data/translations.js';
 import { bibleBooks } from '../data/bibleBooks.js';
 
-// These recordings are authorized for our use. Play directly from the published
-// chapter files on demand; the Dan Wagner recording is not public domain.
-const PD = 'https://www.publicdomainaudiobibles.com';
+// Stream the original published chapter URLs on demand. Rights and hosting
+// restrictions vary per provider; do not copy or mirror direct-only recordings.
+const MONTOYA = 'https://theaudiopower.com/SRV/Recordings';
+const AO_AUDIO = 'https://audio.bible.helloao.org/api';
 const BSB = 'https://audiotreasure.com/content/BSB';
 const DAN = 'https://www.audiotreasure.com/content/KJV_AT';
 const DORA = 'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora';
@@ -11,7 +12,7 @@ const DORA = 'https://mp3.only.bible/v3/pt/nbv-pt/ai-pf-dora';
 // separator, and Song of Solomon uses underscores. Zechariah 14 is available
 // although the source selector omits that entry.
 const danNames = ('01_Genesis 02_Exodus 03_Leviticus 04_Numbers 05_Deuteronomy 06_Joshua 07_Judges 08_Ruth 09_1Samuel 10_2Samuel 11_1Kings 12_2Kings 13_1Chronicles 14_2Chronicles 15_Ezra 16_Nehemiah 17_Esther 18Job 19_Psalms 20_Proverbs 21_Ecclesiastes 22_Song_of_Solomon 23_Isaiah 24_Jeremiah 25_Lamentations 26_Ezekiel 27_Daniel 28_Hosea 29_Joel 30_Amos 31_Obadiah 32_Jonah 33_Micah 34_Nahum 35_Habakkuk 36_Zephaniah 37_Haggai 38_Zechariah 39_Malachi 40_Matthew 41_Mark 42_Luke 43_John 44_Acts 45_Romans 46_1Corinthians 47_2Corinthians 48_Galatians 49_Ephesians 50_Philippians 51_Colossians 52_1Thessalonians 53_2Thessalonians 54_1Timothy 55_2Timothy 56_Titus 57_Philemon 58_Hebrews 59_James 60_1Peter 61_2Peter 62_1John 63_2John 64_3John 65_Jude 66_Revelation').split(' ');
-const spanishNames = ('Gen Exo Lev Num Deu Jos Jue Rut 1Sam 2Sam 1Rey 2Rey 1Cron 2Cron Esd Neh Est Job Sal Pro Ecl Can Isa Jer Lam Eze Dan Ose Joel Amos Abd Jon Miq Nah Hab Sof Hag Zac Mal Mat Mar Luc Juan Hec Rom 1Cor 2Cor Gal Efe Fil Col 1Tes 2Tes 1Tim 2Tim Tito Fil Heb San 1Ped 2Ped 1Juan 2Juan 3Juan Jud Apo').split(' ');
+const montoyaNames = ('Génesis|Éxodo|Levítico|Números|Deuteronomio|Josué|Jueces|Rut|1 Samuel|2 Samuel|1 Reyes|2 Reyes|1 Crónicas|2 Crónicas|Esdras|Nehemías|Ester|Job|Salmos|Proverbios|Eclesiastés|Cantares|Isaías|Jeremías|Lamentaciones|Ezequiel|Daniel|Oseas|Joel|Amós|Abdías|Jonás|Miqueas|Nahum|Habacuc|Sofonías|Hageo|Zacarías|Malaquías|Mateo|Marcos|Lucas|Juan|Hechos|Romanos|1 Corintios|2 Corintios|Gálatas|Efesios|Filipenses|Colosenses|1 Tesalonicenses|2 Tesalonicenses|1 Timoteo|2 Timoteo|Tito|Filemón|Hebreos|Santiago|1 Pedro|2 Pedro|1 Juan|2 Juan|3 Juan|Judas|Apocalipsis').split('|');
 const pad = (n, width) => String(n).padStart(width, '0');
 
 export const publicAudioSource = (language, versionId) => {
@@ -44,10 +45,25 @@ export const publicAudioSource = (language, versionId) => {
     url: (book, chapter) => `${DAN}/${danNames[book]}${pad(chapter, 3)}.mp3`,
   };
   if (language === 'es' && ['local', '1718'].includes(String(versionId))) return {
-    id: 'rvr1909', title: 'Reina-Valera 1909 — Public Domain Audio Bibles', extension: 'mp3',
-    credit: 'PublicDomainAudioBibles.com, narración sintética (2017), dominio público.',
-    page: PD + '/RVA1909.html',
-    url: (book, chapter) => `${PD}/content/mp3/RVA1909/${pad(book + 1, 2)}_${spanishNames[book]}${pad(chapter, 3)}.mp3`,
+    id: 'rvr1909-samuel-montoya', title: 'Reina-Valera 1909 — Samuel Montoya', extension: 'mp3',
+    credit: 'Narración: Samuel Montoya. Reina-Valera 1909. Audio Power; archivos originales enlazados, sin redistribución local.',
+    page: 'https://theaudiopower.org/translations/rv/', directOnly: true,
+    url: (book, chapter) => `${MONTOYA}/${encodeURIComponent(montoyaNames[book] + (bibleBooks[book].chapters === 1 ? '' : ` ${chapter}`))}.mp3`,
+  };
+  // These editions may be chosen independently of the interface language. The
+  // URLs are the provider-published recording aliases, not the text IDs.
+  if (versionId === 'helloao-ron_wp') return {
+    id: 'cornilescu-wordproject-ao', title: 'Biblia Cornilescu — WordProject', extension: 'mp3',
+    credit: 'Înregistrare WordProject, furnizată prin AO Lab Free Use Bible API. Audio streamed from AO Lab, not the WordProject servers; no local copy.',
+    page: 'https://www.wordproject.org/bibles/ro/index.htm',
+    terms: 'https://bible.helloao.org/docs/terms/', directOnly: true,
+    url: (book, chapter) => `${AO_AUDIO}/ron_924/${bookCodes[book]}/${chapter}/audio/wordproject.mp3`,
+  };
+  if (versionId === 'helloao-cmn_cu1') return {
+    id: 'cuv-mandarin-ao', title: '新标点和合本 — 普通话 (Mandarin)', extension: 'mp3',
+    credit: 'Chinese Union Version (Mandarin narration), AO Lab Free Use Bible API. Original recording streamed from AO Lab; no local copy.',
+    page: 'https://bible.helloao.org/docs/', terms: 'https://bible.helloao.org/docs/terms/', directOnly: true,
+    url: (book, chapter) => `${AO_AUDIO}/cmn_cuv/${bookCodes[book]}/${chapter}/audio/mandarin.mp3`,
   };
   return null;
 };

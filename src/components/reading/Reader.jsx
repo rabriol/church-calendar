@@ -123,7 +123,7 @@ const Reader = ({ day, planId, adjacent, isRead, done, startChapter, startMode, 
   // Recorded narration where YouVersion has it; the device voice covers the rest and any failure
   const audioRequested = audioOpen || wasListening;
   const publicAvailable = publicAudioAvailable(language, text?.id, chaptersOf(day));
-  const narration = useNarration(language, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters) && !text?.helloAO, requireTimed);
+  const narration = useNarration(language, text?.id, day, spoken.map((x) => x.id), audioRequested && Boolean(chapters), requireTimed);
   const recorded = narration.status === 'ready' && Boolean(chapters);
   const speech = recorded ? narration : device;
   const current = speech.index === null ? null : spoken[speech.index]?.id;
